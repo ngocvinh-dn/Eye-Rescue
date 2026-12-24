@@ -1,17 +1,17 @@
 # Eye Rescue
 
-> Ứng dụng desktop Windows chạy ngầm ở System Tray nhắc nghỉ mắt định kỳ 20-20-20, đếm ngược **20 giây nhìn ra xa** và bật **con mắt khổng lồ** hướng dẫn **6 bài tập mắt theo quỹ đạo** mượt 60fps. **100% offline, không đăng nhập, hoàn toàn miễn phí.**
+> Ứng dụng desktop Windows chạy ngầm ở System Tray nhắc nghỉ mắt định kỳ 20-20-20, bật khung thông báo gọn kiểu chat ở góc phải kèm **nhạc báo nghỉ tự chọn (cắt 30s)** và **con mắt khổng lồ** hướng dẫn **6 bài tập mắt theo quỹ đạo** mượt 60fps. **100% offline, không đăng nhập, hoàn toàn miễn phí.**
 
 ---
 
-## Tải về cho Windows (v1.0.0)
+## Tải về cho Windows (v1.1.0)
 
 | Phiên bản | Dung lượng | Khuyên dùng khi | Tải trực tiếp |
 | --- | --- | --- | --- |
-| **Bản cài đặt (Windows Setup)** | ~123 MB | Muốn cài cố định, có Shortcut Desktop/Start Menu & gỡ cài đặt 1 chạm | [**Tải Eye-Rescue-1.0.0-setup.exe**](https://github.com/ngocvinh-dn/Eye-Rescue/releases/download/v1.0.0/Eye-Rescue-1.0.0-setup.exe) |
-| **Bản chạy ngay (Portable)** | ~111 MB | Muốn tải về mở chạy liền, không cần cài đặt | [**Tải Eye-Rescue-1.0.0-portable.exe**](https://github.com/ngocvinh-dn/Eye-Rescue/releases/download/v1.0.0/Eye-Rescue-1.0.0-portable.exe) |
+| **Bản cài đặt (Windows Setup)** | ~123 MB | Muốn cài cố định, có Shortcut Desktop/Start Menu & gỡ cài đặt 1 chạm | [**Tải Eye-Rescue-1.1.0-setup.exe**](https://github.com/ngocvinh-dn/Eye-Rescue/releases/download/v1.1.0/Eye-Rescue-1.1.0-setup.exe) |
+| **Bản chạy ngay (Portable)** | ~111 MB | Muốn tải về mở chạy liền, không cần cài đặt | [**Tải Eye-Rescue-1.1.0-portable.exe**](https://github.com/ngocvinh-dn/Eye-Rescue/releases/download/v1.1.0/Eye-Rescue-1.1.0-portable.exe) |
 
-Xem toàn bộ ghi chú phát hành tại trang [**Releases v1.0.0**](https://github.com/ngocvinh-dn/Eye-Rescue/releases/tag/v1.0.0).
+Xem toàn bộ các phiên bản tại trang [**Releases**](https://github.com/ngocvinh-dn/Eye-Rescue/releases).
 
 ### Lưu ý khi mở lần đầu trên Windows 10 / 11
 Vì ứng dụng cá nhân chưa mua chứng chỉ ký số trả phí (EV Code Signing), lần đầu chạy Windows SmartScreen có thể hiện màn hình xanh **“Windows protected your PC”**:
@@ -20,31 +20,24 @@ Vì ứng dụng cá nhân chưa mua chứng chỉ ký số trả phí (EV Code 
 
 ---
 
-## Tính năng nổi bật
+## Tính năng nổi bật (v1.1.0)
 
-- **Chạy ngầm gọn nhẹ ở System Tray:** Bấm `X` đóng cửa sổ không tắt app — Eye Rescue thu nhỏ xuống khay hệ thống (mũi tên `^` góc dưới phải gần đồng hồ Windows). Nhấp đúp icon con mắt để mở lại, hoặc chuột phải để *Nghỉ ngay / Hoãn / Tạm dừng / Thoát hoàn toàn*.
-- **Cảnh báo nhẹ trước 10 giây:** Toast nhỏ trượt lên góc dưới phải **không cướp focus bàn phím** khi bạn đang gõ code hay nhắn tin.
-- **Luồng nghỉ mắt 3 nhịp thú vị:**
-  1. **Mở màn (3s):** Con mắt vector khổng lồ mở to biểu cảm kèm 1 trong 8 câu nhắc “bựa bựa” xoay vòng không trùng liền nhau.
-  2. **Bước 1 — Nhìn ra xa (20s):** Đồng hồ đếm ngược 20s nhìn ra xa (~6m) kèm tiếng *ting* nhẹ khi hết giờ.
-  3. **Bước 2 — Tập mắt theo con mắt khổng lồ (~28s):** Luân phiên thông minh 1 trong 6 quỹ đạo mắt kèm đường mũi tên và chấm sáng dẫn nhịp đồng bộ 100% với đồng tử:
-     - **Xoay tròn mắt** *(thuận & ngược chiều kim đồng hồ)*
-     - **Liếc ngang** *(phải ↔ trái)*
-     - **Liếc dọc** *(lên ↔ xuống)*
-     - **Vẽ hình số 8 ngang (`∞`)**
-     - **Vẽ hình ziczac** *(trái → phải & ngược lại)*
-     - **Đảo mắt hình xoắn ốc** *(ngoài → trong, thuận & ngược chiều)*
-- **Tập mắt chuyên sâu bất cứ lúc nào:** Bấm **`Tập đủ 6 bài`** hoặc tự tick chọn các bài muốn tập ngay tại Dashboard.
-- **Linh hoạt vs Ép nghỉ (Strict Mode):**
-  - Mặc định cho **Hoãn 5 phút** hoặc **Giữ 2 giây để bỏ qua** (tránh bấm tắt theo phản xạ).
-  - Bật **Chế độ Ép nghỉ (Strict Mode)** sẽ khóa nút Hoãn và Bỏ qua; tổ hợp phím thoát khẩn cấp luôn sẵn sàng: **`Ctrl + Shift + Alt + E`**.
-- **Chạy ngầm thông minh (tùy bật/tắt trong Settings):**
-  - Tự tạm dừng & reset chu kỳ khi rời máy (`> 5 phút`), khóa màn hình hoặc sleep.
-  - Tự hoãn khi đang chơi game, xem phim hoặc thuyết trình toàn màn hình.
-  - Bộ âm thanh nhắc dịu tai tổng hợp hoàn toàn offline + chỉnh âm lượng / nghe thử.
-  - Tự khởi động cùng Windows vào System Tray (không cần quyền Admin).
-  - Giao diện **Light / Dark mode** dịu mắt *(màn hình Overlay nghỉ mắt luôn giữ nền tối êm để tránh chói)*.
-- **Gỡ cài đặt gọn sạch:** Nút **Gỡ cài đặt Eye Rescue** (có xác nhận 2 bước) ngay trong tab *Chạy ngầm & Giao diện* — tự tắt khởi động cùng Windows, xóa cấu hình `%APPDATA%\eye-rescue` và gọi trình gỡ cài đặt Windows (hoặc mở sẵn thư mục chứa file portable).
+- **Khung thông báo góc dưới phải kiểu widget CSKH:**
+  - Hết giờ làm việc, một khung chat mini gọn gàng trượt lên ở góc dưới phải *(không cướp con trỏ gõ phím)* với avatar con mắt linh vật, 1 trong 8 câu nhắc “bựa bựa” xoay vòng, nút tắt nhạc nhanh và các nút **`Bắt đầu`**, **`Hoãn 5p`**, **`Bỏ qua`**.
+  - Bấm **`Bắt đầu`** mới mở màn hình nghỉ mắt và đi thẳng vào **Bước 1 (Nhìn ra xa 20s)** → **Bước 2 (Tập các bài đã chọn)** → **Hoàn thành**.
+  - Khi bật **Chế độ Ép nghỉ (Strict Mode)**: khung góc phải đếm ngược 10s rồi tự bung ép nghỉ *(thoát khẩn cấp bất cứ lúc nào: `Ctrl + Shift + Alt + E`)*.
+- **Nhạc báo nghỉ tùy chỉnh & Trình cắt nhạc 30s (100% offline):**
+  - Tải lên file `.mp3`, `.wav`, `.ogg`, `.m4a`, `.flac` → kéo chọn đúng **30 giây hay nhất trên dạng sóng (waveform)** → nghe thử → cắt & lưu gọn trong máy.
+  - Chọn **1 bài** để phát cố định hoặc tick **nhiều bài** để hệ thống chọn **random** không lặp liền nhau. Nhạc tự dừng ngay khi bạn bấm `Bắt đầu` / `Hoãn` / `Bỏ qua` hoặc tối đa 30s.
+- **Tập trọn bộ tất cả bài tập đã chọn + Chỉnh tốc độ hoạt ảnh `0.5x → 2x`:**
+  - Chạy lần lượt **toàn bộ các bài đã tick** trong bộ 6 quỹ đạo (*Xoay tròn, Liếc ngang, Liếc dọc, Số 8 ngang ∞, Ziczac, Xoắn ốc*), có thêm mục **Tập đủ 6 bài** bất cứ lúc nào.
+  - Chỉnh **tốc độ hoạt ảnh** (`0.5x | 0.75x | 1x | 1.5x | 2x`) độc lập với thời gian bài tập — chỉnh được cả trong Settings lẫn đổi nhanh ngay trên màn hình tập mắt.
+- **5 Bảng màu dịu mắt:** *Sage Mist*, *Midnight Pine*, *Warm Apricot* (lọc ánh sáng xanh), *Twilight Lavender*, và *Nordic Ocean* — đồng bộ toàn bộ giao diện, khung góc phải, màu mống mắt và đường quỹ đạo.
+- **Chấm hướng dẫn biến hóa thành icon Facebook (`run.vn`):**
+  - Đổi chấm sáng trên đường quỹ đạo thành 23 icon kiểu Facebook có sẵn hoặc dán trực tiếp bất kỳ 1 icon nào copy từ `run.vn` ngay ngoài Dashboard UI (giữ kích thước gọn gàng tương đương chấm mặc định).
+- **Chạy ngầm thông minh & Gỡ cài đặt gọn sạch:**
+  - System Tray, tự tạm dừng & reset khi rời máy (`>5 phút`/khóa màn hình), tự hoãn khi chơi game/xem phim toàn màn hình, tự khởi động cùng Windows.
+  - Có nút **Gỡ cài đặt Eye Rescue** (xác nhận 2 bước) ngay trong app — tự tắt khởi động cùng Windows, dọn sạch cấu hình + nhạc đã cắt và mở trình gỡ cài đặt chuẩn Windows.
 
 ---
 
@@ -53,8 +46,9 @@ Vì ứng dụng cá nhân chưa mua chứng chỉ ký số trả phí (EV Code 
 | --- | --- |
 | Thoát khẩn cấp khi bật Strict Mode | `Ctrl + Shift + Alt + E` |
 | Bỏ qua phiên nghỉ (chế độ Linh hoạt) | Nhấn giữ chuột hoặc giữ phím `Space` trong **2 giây** vào nút `Giữ 2s để bỏ qua` |
-| Mở nhanh từ System Tray | Nhấp đúp icon con mắt (hoặc chuột phải để mở menu nhanh) |
-| Gỡ cài đặt hoàn toàn | Tab **Chạy ngầm & Giao diện** → **Gỡ cài đặt**, hoặc *Windows Settings → Apps → Eye Rescue* |
+| Đổi nhanh tốc độ hoạt ảnh lúc đang tập | Bấm vào nút pill tốc độ (`1x`) ngay dưới đồng hồ bài tập |
+| Mở nhanh từ System Tray | Nhấp đúp icon con mắt (hoặc chuột phải mở menu nhanh) |
+| Gỡ cài đặt hoàn toàn | Tab **Nhạc, Theme & Hệ thống** → **Gỡ cài đặt**, hoặc *Windows Settings → Apps → Eye Rescue* |
 
 ---
 
