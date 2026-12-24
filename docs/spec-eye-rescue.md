@@ -177,6 +177,7 @@ export type IpcResult<T> =
 | `break:skip` | `{ reason: 'hold_skip' \| 'emergency' \| 'custom_stop' }` | `TimerSnapshot` | Trả `INVALID_STATE` nếu `reason === 'hold_skip'` trong phiên nghỉ thường có `strictMode = true` |
 | `break:complete` | `{ sessionId: string }` | `TimerSnapshot` | Đóng Overlay, lưu tiến độ xoay vòng (`lastQuoteIndex`, `lastExerciseIndex`), reset timer |
 | `window:minimize-to-tray` | *(none)* | `void` | Ẩn Dashboard xuống Tray |
+| `app:uninstall` | *(none)* | `{ mode: 'nsis_launched' \| 'portable_cleaned' \| 'dev_cleanup' }` | Tắt tự khởi động Windows, dọn `%APPDATA%\eye-rescue`; chạy `Uninstall Eye Rescue.exe` nếu cài bằng setup, hoặc mở Explorer trỏ file portable rồi thoát app |
 
 ### Danh sách sự kiện đẩy từ Main → Renderer (`ipcRenderer.on` qua wrapper unsubscribe)
 - `state:timer-tick` → `TimerSnapshot` (đẩy mỗi 1s khi Dashboard hoặc Toast đang hiện, hoặc ngay khi đổi trạng thái).
@@ -251,4 +252,5 @@ export type IpcResult<T> =
 - [ ] Cả 4 tính năng chạy ngầm (*Tự dừng khi rời máy*, *Tự hoãn khi mở app toàn màn hình*, *Âm thanh nhắc + âm lượng*, *Tự khởi động Windows*) đều có công tắc hoạt động thật trong Settings.
 - [ ] Light / Dark mode chuyển đổi mượt, overlay luôn giữ nền tối dịu bảo vệ mắt.
 - [ ] File `settings.json` hỏng tự phục hồi an toàn mà không crash app.
+- [ ] Gỡ cài đặt hoạt động mượt cho cả bản Setup (gọi trình gỡ cài đặt NSIS + xóa dữ liệu/startup) và bản Portable (tắt startup, xóa `%APPDATA%\eye-rescue`, mở thư mục chứa file `.exe` và thoát app; có xác nhận 2 bước trên UI).
 - [ ] Đóng gói được file `.exe` Windows chạy offline hoàn toàn và vượt qua toàn bộ bộ test (Unit + Playwright E2E + Security Audit).
