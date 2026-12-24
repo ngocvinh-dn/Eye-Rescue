@@ -1,0 +1,131 @@
+@import '@fontsource/nunito/700.css';
+@import '@fontsource/nunito/800.css';
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/700.css';
+@import '@fontsource/jetbrains-mono/700.css';
+@import 'tailwindcss';
+
+:root {
+  --er-primary: #006250;
+  --er-on-primary: #ffffff;
+  --er-secondary-container: #d4ece5;
+  --er-on-secondary-container: #1e3b34;
+  --er-tertiary-container: #f5dec6;
+  --er-on-tertiary-container: #4a2800;
+  --er-error: #ba1a1a;
+  --er-error-container: #ffdad6;
+  --er-on-error-container: #93000a;
+  --er-success: #1e8e5a;
+  --er-warning: #d98a32;
+  --er-surface: #f5f8f4;
+  --er-surface-low: #edf3ee;
+  --er-surface-container: #e5ede7;
+  --er-surface-high: #dce6df;
+  --er-surface-lowest: #f9fbf8;
+  --er-on-surface: #161d1c;
+  --er-on-surface-variant: #3f4945;
+  --er-outline-variant: #bec9c4;
+}
+
+.dark {
+  --er-primary: #87d5bf;
+  --er-on-primary: #00382d;
+  --er-secondary-container: #28413b;
+  --er-on-secondary-container: #c9e9e0;
+  --er-tertiary-container: #6a3c00;
+  --er-on-tertiary-container: #ffdcbe;
+  --er-error: #ffb4ab;
+  --er-error-container: #690005;
+  --er-on-error-container: #ffdad6;
+  --er-success: #45c486;
+  --er-warning: #ffb872;
+  --er-surface: #0d1514;
+  --er-surface-low: #151d1c;
+  --er-surface-container: #1b2523;
+  --er-surface-high: #232f2c;
+  --er-surface-lowest: #08100e;
+  --er-on-surface: #dce4e1;
+  --er-on-surface-variant: #bec9c4;
+  --er-outline-variant: #35403c;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body.er-transparent,
+  body.er-transparent #root {
+    background: transparent;
+    overflow: hidden;
+  }
+}
+
+.font-headline {
+  font-family: 'Nunito', 'Be Vietnam Pro', 'Segoe UI', sans-serif;
+}
+
+.font-mono-timer {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes er-float {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.015);
+  }
+}
+
+@keyframes er-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes er-toast-in {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-er-float {
+  animation: er-float 4.2s ease-in-out infinite;
+}
+
+.animate-er-pop-in {
+  animation: er-pop-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animate-er-toast-in {
+  animation: er-toast-in 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-er-float,
+  .animate-er-pop-in,
+  .animate-er-toast-in {
+    animation: none !important;
+  }
+}
