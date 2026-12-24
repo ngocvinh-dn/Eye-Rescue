@@ -11,7 +11,11 @@ import { join } from 'path'
 import { EMERGENCY_EXIT_ACCELERATOR, IPC_CHANNELS } from '@shared/constants'
 import type { AppSettings, BreakSession, TimerSnapshot } from '@shared/types'
 import { registerIpcHandlers } from './ipcHandlers'
-import { isWindowsFullscreenAppActive, syncLaunchAtStartup } from './osIntegration'
+import {
+  isWindowsFullscreenAppActive,
+  performAppUninstall,
+  syncLaunchAtStartup
+} from './osIntegration'
 import { SettingsStore } from './settingsStore'
 import { TimerEngine } from './timerEngine'
 import { createTrayNativeImage } from './trayIcon'
@@ -394,6 +398,12 @@ if (hasSingleInstanceLock) {
         if (dashboardWindow && !dashboardWindow.isDestroyed()) {
           dashboardWindow.hide()
         }
+      },
+      onUninstallApp: () => {
+        return performAppUninstall(app.getPath('userData'), () => {
+          isQuitting = true
+          app.quit()
+        })
       }
     })
 

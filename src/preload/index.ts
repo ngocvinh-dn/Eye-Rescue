@@ -25,6 +25,7 @@ const api: EyeRescueApi = {
   completeBreak: (sessionId: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.BREAK_COMPLETE, { sessionId }),
   minimizeToTray: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW_MINIMIZE_TO_TRAY),
+  uninstallApp: () => ipcRenderer.invoke(IPC_CHANNELS.APP_UNINSTALL),
 
   onTimerTick: (listener: (snapshot: TimerSnapshot) => void) => {
     const wrapped = (_event: Electron.IpcRendererEvent, snapshot: TimerSnapshot): void => {

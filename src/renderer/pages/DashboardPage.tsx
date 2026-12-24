@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Sun,
   Timer,
+  Trash2,
   Volume2,
   X
 } from 'lucide-react'
@@ -69,6 +70,8 @@ export function DashboardPage({
   const [selectedDeepExercises, setSelectedDeepExercises] = useState<ExerciseId[]>(['figure8'])
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [saveToast, setSaveToast] = useState<string | null>(null)
+  const [confirmingUninstall, setConfirmingUninstall] = useState(false)
+  const [uninstallStatus, setUninstallStatus] = useState<string | null>(null)
 
   const orderedSelectedDeep = useMemo(
     () => EXERCISE_ORDER.filter((id) => selectedDeepExercises.includes(id)),
@@ -171,6 +174,24 @@ export function DashboardPage({
     onSettingsChange(res.data)
     setSaveToast('Đã khôi phục mặc định')
     setTimeout(() => setSaveToast(null), 1800)
+  }
+
+  async function handleConfirmUninstall(): Promise<void> {
+    setErrorMessage(null)
+    const res = await window.eyeRescue.uninstallApp()
+    if (!res.ok) {
+      setErrorMessage(res.error.message)
+      setConfirmingUninstall(false)
+      return
+    }
+    setConfirmingUninstall(false)
+    if (res.data.mode === 'nsis_launched') {
+      setUninstallStatus('Đang mở trình gỡ cài đặt Windows...')
+    } else if (res.data.mode === 'portable_cleaned') {
+      setUninstallStatus('Đã tắt khởi động cùng Windows & dọn cấu hình. Đang mở thư mục chứa file .exe...')
+    } else {
+      setUninstallStatus('Đã tắt khởi động cùng Windows và dọn sạch dữ liệu cấu hình.')
+    }
   }
 
   function handleQuickThemeSwitch(nextDark: boolean): void {
@@ -862,6 +883,63 @@ export function DashboardPage({
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>Đặt lại mặc định</span>
                   </button>
+                </div>
+
+                {/* Uninstall Section with 2-step Confirmation */}
+                <div className="flex flex-col gap-3 border-t border-[var(--er-outline-variant)]/60 pt-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-sm font-semibold text-[var(--er-error)]">
+                        Gỡ cài đặt Eye Rescue
+                      </p>
+                      <p className="text-xs text-[var(--er-on-surface-variant)]">
+                        Tự tắt khởi động cùng Windows, dọn sạch file cấu hình và mở trình gỡ cài đặt (hoặc thư mục chứa bản portable)
+                      </p>
+                    </div>
+                    {!confirmingUninstall && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUninstallStatus(null)
+                          setConfirmingUninstall(true)
+                        }}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--er-error)]/40 bg-[var(--er-error-container)] px-4 py-2 text-xs font-semibold text-[var(--er-on-error-container)] transition-opacity hover:opacity-90"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Gỡ cài đặt</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {confirmingUninstall && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--er-error)]/40 bg-[var(--er-error-container)]/70 px-4 py-3">
+                      <span className="text-xs font-semibold text-[var(--er-on-error-container)]">
+                        Xác nhận tắt khởi động cùng Windows, xóa cài đặt và gỡ Eye Rescue?
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingUninstall(false)}
+                          className="rounded-full bg-[var(--er-surface-lowest)] px-3.5 py-1.5 text-xs font-semibold text-[var(--er-on-surface)] hover:bg-[var(--er-surface-container)]"
+                        >
+                          Hủy
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleConfirmUninstall()}
+                          className="rounded-full bg-[var(--er-error)] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90"
+                        >
+                          Xác nhận gỡ cài đặt
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {uninstallStatus && (
+                    <p role="status" className="text-xs font-semibold text-[var(--er-primary)]">
+                      {uninstallStatus}
+                    </p>
+                  )}
                 </div>
               </section>
             </>

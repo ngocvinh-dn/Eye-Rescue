@@ -102,6 +102,7 @@ export const IPC_CHANNELS = {
   BREAK_SKIP: 'break:skip',
   BREAK_COMPLETE: 'break:complete',
   WINDOW_MINIMIZE_TO_TRAY: 'window:minimize-to-tray',
+  APP_UNINSTALL: 'app:uninstall',
   EVENT_TIMER_TICK: 'state:timer-tick',
   EVENT_SETTINGS_CHANGED: 'state:settings-changed',
   EVENT_BREAK_SESSION_CHANGED: 'state:break-session-changed'

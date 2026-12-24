@@ -1,5 +1,8 @@
-import { execFile } from 'child_process'
-import { app } from 'electron'
+import { execFile, spawn } from 'child_process'
+import { existsSync, rmSync } from 'fs'
+import { dirname, join } from 'path'
+import { app, shell } from 'electron'
+import type { IpcResult, UninstallResult } from '@shared/types'
 
 const FULLSCREEN_CHECK_PS = `
 Add-Type -TypeDefinition @"
@@ -71,4 +74,66 @@ export function syncLaunchAtStartup(enabled: boolean): void {
   } catch {
     // Non-fatal in unpackaged or restricted environments.
   }
+}
+
+export function performAppUninstall(
+  userDataDir: string,
+  onQuit: () => void
+): IpcResult<UninstallResult> {
+  syncLaunchAtStartup(false)
+
+  // Clean local settings files safely.
+  try {
+    const settingsFile = join(userDataDir, 'settings.json')
+    if (existsSync(settingsFile)) {
+      rmSync(settingsFile, { force: true })
+    }
+  } catch {
+    // Best-effort cleanup; continue uninstall flow.
+  }
+
+  // Non-destructive path for development and isolated E2E runs.
+  if (!app.isPackaged || process.env.EYE_RESCUE_TEST_USER_DATA) {
+    return { ok: true, data: { mode: 'dev_cleanup' } }
+  }
+
+  const installDir = dirname(process.execPath)
+  const nsisUninstaller = join(installDir, 'Uninstall Eye Rescue.exe')
+
+  if (existsSync(nsisUninstaller)) {
+    try {
+      const child = spawn(nsisUninstaller, [], {
+        detached: true,
+        stdio: 'ignore'
+      })
+      child.unref()
+      setTimeout(onQuit, 250)
+      return { ok: true, data: { mode: 'nsis_launched' } }
+    } catch {
+      return {
+        ok: false,
+        error: {
+          code: 'OS_INTEGRATION_ERROR',
+          message: 'Không thể mở trình gỡ cài đặt Windows. Bạn có thể gỡ trong Settings → Apps.'
+        }
+      }
+    }
+  }
+
+  // Portable build: remove app data dir, highlight the portable .exe in Explorer, then exit cleanly.
+  try {
+    rmSync(userDataDir, { recursive: true, force: true })
+  } catch {
+    // Ignore locked cache files.
+  }
+
+  const targetExe = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath
+  try {
+    shell.showItemInFolder(targetExe)
+  } catch {
+    // Non-fatal if Explorer cannot be opened.
+  }
+
+  setTimeout(onQuit, 350)
+  return { ok: true, data: { mode: 'portable_cleaned' } }
 }

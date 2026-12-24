@@ -20,6 +20,10 @@ portable:
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: true
+  include: build/installer.nsh
   artifactName: Eye-Rescue-${version}-setup.exe
   shortcutName: Eye Rescue
 asar: true

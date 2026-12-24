@@ -104,6 +104,10 @@ export interface TrajectoryPoint {
   reversed: boolean
 }
 
+export interface UninstallResult {
+  mode: 'nsis_launched' | 'portable_cleaned' | 'dev_cleanup'
+}
+
 export interface EyeRescueApi {
   getState: () => Promise<IpcResult<AppStatePayload>>
   updateSettings: (patch: Partial<AppSettings>) => Promise<IpcResult<AppSettings>>
@@ -116,6 +120,7 @@ export interface EyeRescueApi {
   skipBreak: (reason: SkipReason) => Promise<IpcResult<TimerSnapshot>>
   completeBreak: (sessionId: string) => Promise<IpcResult<TimerSnapshot>>
   minimizeToTray: () => Promise<IpcResult<void>>
+  uninstallApp: () => Promise<IpcResult<UninstallResult>>
   onTimerTick: (listener: (snapshot: TimerSnapshot) => void) => () => void
   onSettingsChanged: (listener: (settings: AppSettings) => void) => () => void
   onBreakSessionChanged: (listener: (session: BreakSession | null) => void) => () => void

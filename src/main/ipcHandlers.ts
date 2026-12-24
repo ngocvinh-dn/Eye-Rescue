@@ -6,7 +6,7 @@ import {
   snoozeInputSchema,
   startCustomExercisesSchema
 } from '@shared/schema'
-import type { AppStatePayload, IpcResult } from '@shared/types'
+import type { AppStatePayload, IpcResult, UninstallResult } from '@shared/types'
 import type { SettingsStore } from './settingsStore'
 import type { TimerEngine } from './timerEngine'
 
@@ -16,6 +16,7 @@ export interface IpcHandlerDeps {
   settingsRecovered: boolean
   onSettingsUpdated: () => void
   onMinimizeToTray: () => void
+  onUninstallApp: () => IpcResult<UninstallResult>
 }
 
 function validationError<T>(message: string, field?: string): IpcResult<T> {
@@ -67,7 +68,7 @@ function handleSecure<T>(
 }
 
 export function registerIpcHandlers(deps: IpcHandlerDeps): void {
-  const { settingsStore, timerEngine, onSettingsUpdated, onMinimizeToTray } = deps
+  const { settingsStore, timerEngine, onSettingsUpdated, onMinimizeToTray, onUninstallApp } = deps
 
   handleSecure(IPC_CHANNELS.GET_STATE, (): IpcResult<AppStatePayload> => {
     return {
@@ -146,5 +147,9 @@ export function registerIpcHandlers(deps: IpcHandlerDeps): void {
   handleSecure(IPC_CHANNELS.WINDOW_MINIMIZE_TO_TRAY, (): IpcResult<void> => {
     onMinimizeToTray()
     return { ok: true, data: undefined }
+  })
+
+  handleSecure(IPC_CHANNELS.APP_UNINSTALL, (): IpcResult<UninstallResult> => {
+    return onUninstallApp()
   })
 }

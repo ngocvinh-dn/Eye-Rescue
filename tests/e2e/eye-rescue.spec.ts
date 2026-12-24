@@ -213,4 +213,27 @@ test.describe('Eye Rescue E2E', () => {
       await instance.close()
     }
   })
+
+  test('in-app uninstall requires 2-step confirmation and cleans settings safely', async () => {
+    const instance = await launchEyeRescue()
+    try {
+      await instance.dashboard.getByRole('button', { name: 'Chạy ngầm & Giao diện' }).click()
+      await instance.dashboard.getByRole('button', { name: 'Gỡ cài đặt' }).click()
+
+      // Step 1: Cancel keeps settings intact
+      await instance.dashboard.getByRole('button', { name: 'Hủy' }).click()
+      expect(existsSync(join(instance.userDataDir, 'settings.json'))).toBe(true)
+
+      // Step 2: Confirm triggers clean removal
+      await instance.dashboard.getByRole('button', { name: 'Gỡ cài đặt' }).click()
+      await instance.dashboard.getByRole('button', { name: 'Xác nhận gỡ cài đặt' }).click()
+
+      await expect(instance.dashboard.getByRole('status')).toContainText(
+        'Đã tắt khởi động cùng Windows và dọn sạch dữ liệu cấu hình.'
+      )
+      expect(existsSync(join(instance.userDataDir, 'settings.json'))).toBe(false)
+    } finally {
+      await instance.close()
+    }
+  })
 })
