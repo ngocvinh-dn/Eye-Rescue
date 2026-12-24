@@ -9,3 +9,6 @@ test-results/
 *.tmp
 *.tsbuildinfo
 settings.corrupt-*.json
+docs/
+15-prompt-vibe-coding.md
+CLAUDE.md

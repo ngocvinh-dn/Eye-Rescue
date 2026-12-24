@@ -75,5 +75,3 @@ npm run build      # Build bundle production
 npm run test:e2e   # Chạy Playwright E2E trên app Electron thật
 npm run dist:win   # Đóng gói setup.exe & portable.exe vào thư mục dist/
 ```
-
-Tài liệu thiết kế và đặc tả đầy đủ nằm trong thư mục [`docs/`](./docs/) (`prd-eye-rescue.md`, `design-brief.md`, `spec-eye-rescue.md`, `plan-eye-rescue.md`, `security-audit.md`).
