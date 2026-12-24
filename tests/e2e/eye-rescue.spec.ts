@@ -196,7 +196,15 @@ test.describe('Eye Rescue v1.1.0 E2E', () => {
       const overlay = await waitForHashWindow(instance.app, 'overlay')
       await expect(overlay.getByText('BÀI TẬP • XOAY TRÒN MẮT')).toBeVisible()
       await expect(overlay.getByText('1 / 3')).toBeVisible()
-      await expect(overlay.getByTestId('guide-emoji-marker')).toContainText('🦋')
+      const emojiMarker = overlay.getByTestId('guide-emoji-marker')
+      await expect(emojiMarker).toContainText('🦋')
+      // Regression check: marker must be visibly rendered as HTML color emoji (not invisible fill="none" SVG text)
+      const markerBox = await emojiMarker.boundingBox()
+      expect(markerBox).not.toBeNull()
+      expect(markerBox!.width).toBeGreaterThan(12)
+      expect(markerBox!.height).toBeGreaterThan(12)
+      const markerTag = await emojiMarker.evaluate((el) => el.tagName.toLowerCase())
+      expect(markerTag).toBe('span')
 
       // Overlay lets user adjust animation speed live (1.5x -> 2x) but has NO marker editor
       const speedBtn = overlay.getByRole('button', { name: /Tốc độ hoạt ảnh 1\.5x/ })

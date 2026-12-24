@@ -121,81 +121,95 @@ export function TrajectoryGuideSVG({
         </div>
       )}
 
-      <svg
-        width="100%"
-        height="190"
-        viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        role="img"
-        aria-label={`Quỹ đạo bài tập ${EXERCISES[exerciseId].label}`}
-      >
-        <defs>
-          <filter id="er-dot-glow" x="-60%" y="-60%" width="220%" height="220%">
-            <feGaussianBlur stdDeviation="5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
+      <div className="relative aspect-[460/190] w-full max-w-[460px]">
+        <svg
+          className="h-full w-full"
+          viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          role="img"
+          aria-label={`Quỹ đạo bài tập ${EXERCISES[exerciseId].label}`}
+        >
+          <defs>
+            <filter id="er-dot-glow" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
 
-        <path
-          d={pathD}
-          stroke={palette.trackGlow}
-          strokeOpacity="0.48"
-          strokeWidth="14"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+          <path
+            d={pathD}
+            stroke={palette.trackGlow}
+            strokeOpacity="0.48"
+            strokeWidth="14"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
 
-        <path
-          d={pathD}
-          stroke={palette.trackDash}
-          strokeWidth="3"
-          strokeDasharray="8 8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+          <path
+            d={pathD}
+            stroke={palette.trackDash}
+            strokeWidth="3"
+            strokeDasharray="8 8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
 
-        {arrows.map((arrow, idx) => (
-          <g
-            key={idx}
-            transform={`translate(${arrow.x.toFixed(1)}, ${arrow.y.toFixed(1)}) rotate(${arrow.angleDeg.toFixed(1)})`}
-          >
-            <path
-              d="M -6 -6 L 4 0 L -6 6"
-              stroke={palette.trackArrow}
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </g>
-        ))}
-
-        {/* Luminous dot OR Facebook / run.vn emoji marker at equivalent ~22px size */}
-        {isCustomEmoji ? (
-          <g data-testid="guide-emoji-marker" transform={`translate(${dot.x.toFixed(1)}, ${dot.y.toFixed(1)})`}>
-            <circle cx="0" cy="0" r="14" fill={palette.eyeWarm} fillOpacity="0.22" filter="url(#er-dot-glow)" />
-            <text
-              x="0"
-              y="1"
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize="22"
-              style={{ fontFamily: '"Segoe UI Emoji", "Apple Color Emoji", sans-serif' }}
+          {arrows.map((arrow, idx) => (
+            <g
+              key={idx}
+              transform={`translate(${arrow.x.toFixed(1)}, ${arrow.y.toFixed(1)}) rotate(${arrow.angleDeg.toFixed(1)})`}
             >
-              {guideMarker}
-            </text>
-          </g>
-        ) : (
-          <g data-testid="guide-dot-marker" filter="url(#er-dot-glow)">
-            <circle cx={dot.x} cy={dot.y} r="13" fill={palette.eyeWarm} fillOpacity="0.28" />
-            <circle cx={dot.x} cy={dot.y} r="8.5" fill={palette.eyeWarm} stroke="#08100E" strokeWidth="2.5" />
-            <circle cx={dot.x} cy={dot.y} r="3.5" fill="#FFF7EC" />
-          </g>
+              <path
+                d="M -6 -6 L 4 0 L -6 6"
+                stroke={palette.trackArrow}
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </g>
+          ))}
+
+          {/* Luminous dot OR soft ambient halo under HTML emoji marker */}
+          {isCustomEmoji ? (
+            <circle
+              cx={dot.x}
+              cy={dot.y}
+              r="14"
+              fill={palette.eyeWarm}
+              fillOpacity="0.26"
+              filter="url(#er-dot-glow)"
+            />
+          ) : (
+            <g data-testid="guide-dot-marker" filter="url(#er-dot-glow)">
+              <circle cx={dot.x} cy={dot.y} r="13" fill={palette.eyeWarm} fillOpacity="0.28" />
+              <circle cx={dot.x} cy={dot.y} r="8.5" fill={palette.eyeWarm} stroke="#08100E" strokeWidth="2.5" />
+              <circle cx={dot.x} cy={dot.y} r="3.5" fill="#FFF7EC" />
+            </g>
+          )}
+        </svg>
+
+        {/* Crisp native HiDPI HTML color-emoji overlay (immune to SVG fill="none" inheritance) */}
+        {isCustomEmoji && (
+          <span
+            data-testid="guide-emoji-marker"
+            aria-hidden="true"
+            className="pointer-events-none absolute select-none leading-none drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]"
+            style={{
+              left: `${(dot.x / VIEW_W) * 100}%`,
+              top: `${(dot.y / VIEW_H) * 100}%`,
+              transform: 'translate(-50%, -50%)',
+              fontSize: '22px',
+              fontFamily: '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif'
+            }}
+          >
+            {guideMarker}
+          </span>
         )}
-      </svg>
+      </div>
     </div>
   )
 }
