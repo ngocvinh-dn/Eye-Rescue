@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from '@shared/constants'
 import { SettingsStore } from '@main/settingsStore'
 
-describe('SettingsStore', () => {
+describe('SettingsStore (v2 & migration)', () => {
   const tempDirs: string[] = []
 
   function makeTempStore(): { dir: string; filePath: string; store: SettingsStore } {
@@ -21,21 +21,28 @@ describe('SettingsStore', () => {
     }
   })
 
-  it('creates default settings.json on first load', () => {
+  it('creates default v2 settings.json on first load', () => {
     const { store } = makeTempStore()
     const loaded = store.load()
     expect(loaded.recovered).toBe(false)
     expect(loaded.settings).toEqual(DEFAULT_SETTINGS)
+    expect(loaded.settings.schemaVersion).toBe(2)
+    expect(loaded.settings.enabledExercises).toEqual(['circle', 'figure8'])
+    expect(loaded.settings.theme).toBe('sage')
+    expect(loaded.settings.animationSpeed).toBe(1)
+    expect(loaded.settings.guideMarker).toBe('dot')
   })
 
-  it('persists valid partial updates atomically and reloads identically', () => {
+  it('persists valid partial updates including 5 themes, speed, and run.vn emoji marker', () => {
     const { filePath, store } = makeTempStore()
     store.load()
 
     const updated = store.update({
       workIntervalMinutes: 30,
       strictMode: true,
-      theme: 'dark'
+      theme: 'lavender',
+      animationSpeed: 1.5,
+      guideMarker: '🦋 extra text ignored'
     })
     expect(updated.ok).toBe(true)
 
@@ -44,7 +51,45 @@ describe('SettingsStore', () => {
     expect(reloaded.recovered).toBe(false)
     expect(reloaded.settings.workIntervalMinutes).toBe(30)
     expect(reloaded.settings.strictMode).toBe(true)
-    expect(reloaded.settings.theme).toBe('dark')
+    expect(reloaded.settings.theme).toBe('lavender')
+    expect(reloaded.settings.animationSpeed).toBe(1.5)
+    expect(reloaded.settings.guideMarker).toBe('🦋')
+  })
+
+  it('migrates v1.0.0 settings cleanly to schemaVersion 2 without marking corrupt', () => {
+    const { filePath, store } = makeTempStore()
+    const legacyV1 = {
+      schemaVersion: 1,
+      workIntervalMinutes: 25,
+      preBreakWarningSeconds: 10,
+      introMessageSeconds: 3,
+      lookAwayEnabled: true,
+      lookAwaySeconds: 20,
+      exerciseEnabled: true,
+      exerciseSeconds: 28,
+      enabledExercises: ['circle', 'figure8', 'spiral'],
+      lastExerciseIndex: 1,
+      lastQuoteIndex: 2,
+      strictMode: false,
+      snoozeMinutes: 5,
+      autoPauseOnIdle: true,
+      idleThresholdMinutes: 5,
+      deferOnFullscreenApp: true,
+      soundEnabled: true,
+      soundVolume: 0.7,
+      launchAtStartup: true,
+      theme: 'dark'
+    }
+    writeFileSync(filePath, JSON.stringify(legacyV1), 'utf-8')
+
+    const loaded = store.load()
+    expect(loaded.recovered).toBe(false)
+    expect(loaded.settings.schemaVersion).toBe(2)
+    expect(loaded.settings.workIntervalMinutes).toBe(25)
+    expect(loaded.settings.theme).toBe('pine')
+    expect(loaded.settings.animationSpeed).toBe(1)
+    expect(loaded.settings.guideMarker).toBe('dot')
+    expect(loaded.settings.enabledExercises).toEqual(['circle', 'figure8', 'spiral'])
   })
 
   it('rejects disabling both lookAwayEnabled and exerciseEnabled', () => {

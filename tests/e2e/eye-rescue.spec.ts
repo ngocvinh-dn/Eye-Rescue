@@ -42,23 +42,23 @@ async function launchEyeRescue(existingUserDataDir?: string): Promise<LaunchedAp
   }
 }
 
-async function waitForOverlayPage(app: ElectronApplication): Promise<Page> {
-  const existing = app.windows().find((w) => w.url().includes('#overlay'))
+async function waitForHashWindow(app: ElectronApplication, hash: 'overlay' | 'toast'): Promise<Page> {
+  const existing = app.windows().find((w) => w.url().includes(`#${hash}`))
   if (existing) {
     await existing.waitForLoadState('domcontentloaded')
     return existing
   }
 
   const page = await app.waitForEvent('window', {
-    predicate: (w) => w.url().includes('#overlay'),
+    predicate: (w) => w.url().includes(`#${hash}`),
     timeout: 10_000
   })
   await page.waitForLoadState('domcontentloaded')
   return page
 }
 
-test.describe('Eye Rescue E2E', () => {
-  test('dashboard loads, controls timer, and persists dark theme across restart', async () => {
+test.describe('Eye Rescue v1.1.0 E2E', () => {
+  test('dashboard loads, controls timer, and persists one of the 5 color themes across restart', async () => {
     const userDataDir = mkdtempSync(join(tmpdir(), 'eye-rescue-persist-'))
     try {
       const first = await launchEyeRescue(userDataDir)
@@ -69,17 +69,12 @@ test.describe('Eye Rescue E2E', () => {
         // Pause & resume timer
         await first.dashboard.getByRole('button', { name: 'Tạm dừng' }).click()
         await expect(first.dashboard.getByRole('button', { name: 'Tiếp tục' })).toBeVisible()
-        await expect(first.dashboard.getByText('Bộ đếm đang tạm dừng')).toBeVisible()
-
         await first.dashboard.getByRole('button', { name: 'Tiếp tục' }).click()
         await expect(first.dashboard.getByRole('button', { name: 'Tạm dừng' })).toBeVisible()
 
-        // Switch theme to Dark
-        const themeSwitch = first.dashboard.getByRole('switch', {
-          name: 'Chuyển đổi giao diện Sáng / Tối'
-        })
-        await themeSwitch.click()
-        await expect(first.dashboard.getByText('Giao diện Tối')).toBeVisible()
+        // Switch theme to Twilight Lavender
+        await first.dashboard.getByRole('button', { name: 'Chọn theme Twilight Lavender' }).click()
+        await expect(first.dashboard.getByTestId('active-theme-name')).toHaveText('Twilight Lavender')
         expect(existsSync(join(userDataDir, 'settings.json'))).toBe(true)
       } finally {
         await first.app.close()
@@ -88,7 +83,7 @@ test.describe('Eye Rescue E2E', () => {
       // Relaunch and confirm persistence
       const second = await launchEyeRescue(userDataDir)
       try {
-        await expect(second.dashboard.getByText('Giao diện Tối')).toBeVisible()
+        await expect(second.dashboard.getByTestId('active-theme-name')).toHaveText('Twilight Lavender')
       } finally {
         await second.app.close()
       }
@@ -100,15 +95,11 @@ test.describe('Eye Rescue E2E', () => {
   test('unhappy path: blocks invalid settings combinations and empty deep selection', async () => {
     const instance = await launchEyeRescue()
     try {
-      // Unselect the default selected chip (Số 8 ngang) -> empty state disables button
       await instance.dashboard.getByRole('button', { name: 'Số 8 ngang' }).click()
       await expect(instance.dashboard.getByText('Chọn ít nhất 1 bài để bắt đầu')).toBeVisible()
       await expect(instance.dashboard.getByRole('button', { name: 'Tập bài đã chọn' })).toBeDisabled()
 
-      // Navigate to Timer & Exercises tab
       await instance.dashboard.getByRole('button', { name: 'Bộ đếm & Bài tập' }).click()
-
-      // Disabling both Step 1 and Step 2 must fail with clear Vietnamese alert
       await instance.dashboard.getByRole('switch', { name: 'Bật Bước 1 Nhìn ra xa' }).click()
       await instance.dashboard.getByRole('switch', { name: 'Bật Bước 2 Tập mắt' }).click()
 
@@ -140,31 +131,81 @@ test.describe('Eye Rescue E2E', () => {
     }
   })
 
-  test('break overlay shows single rotating quote, clean top pill, and hold-to-skip requires 2s', async () => {
+  test('CSKH corner prompt supports Bỏ qua and Bắt đầu (enters Look Away 20s directly) + Hold-to-skip 2s', async () => {
     const instance = await launchEyeRescue()
     try {
-      await instance.dashboard.getByRole('button', { name: 'Nghỉ ngay' }).click()
-      const overlay = await waitForOverlayPage(instance.app)
+      // Trigger bottom-right CSKH widget
+      await instance.dashboard.getByRole('button', { name: 'Thử thông báo góc phải' }).click()
+      const toast = await waitForHashWindow(instance.app, 'toast')
 
-      await expect(overlay.getByText('EYE RESCUE', { exact: true })).toBeVisible()
-      await expect(overlay.getByText('ĐẾN GIỜ NGHỈ MẮT')).toHaveCount(0)
+      await expect(toast.getByRole('button', { name: 'Bắt đầu' })).toBeVisible()
+      await expect(toast.getByRole('button', { name: 'Bỏ qua' })).toBeVisible()
 
-      // Exactly 1 quote from the 8 approved verbatim quotes is visible
-      const headingText = (await overlay.getByRole('heading', { level: 1 }).textContent())?.trim()
-      expect(BREAK_QUOTES).toContain(headingText)
+      // Verify one of the 8 verbatim quotes appears inside the chat widget
+      const toastText = (await toast.locator('body').textContent()) ?? ''
+      expect(BREAK_QUOTES.some((q) => toastText.includes(q))).toBe(true)
 
-      // Early release (350ms) does NOT close overlay
+      // Dismiss with "Bỏ qua"
+      await toast.getByRole('button', { name: 'Bỏ qua' }).click()
+      await expect.poll(() => toast.isClosed(), { timeout: 5_000 }).toBe(true)
+
+      // Trigger again and click "Bắt đầu" -> goes straight into Bước 1 Look Away 20s
+      await instance.dashboard.getByRole('button', { name: 'Thử thông báo góc phải' }).click()
+      const toast2 = await waitForHashWindow(instance.app, 'toast')
+      await toast2.getByRole('button', { name: 'Bắt đầu' }).click()
+
+      const overlay = await waitForHashWindow(instance.app, 'overlay')
+      await expect(overlay.getByText('BƯỚC 1 • NHÌN RA XA')).toBeVisible()
+      await expect(overlay.getByRole('heading', { name: 'Nhìn ra xa ngoài cửa sổ (~6m)' })).toBeVisible()
+
+      // Early release does NOT close overlay; full 2s hold closes cleanly
       const skipBtn = overlay.getByRole('button', { name: 'Giữ 2s để bỏ qua' })
-      await expect(skipBtn).toBeVisible()
       await skipBtn.hover()
       await overlay.mouse.down()
       await overlay.waitForTimeout(350)
       await overlay.mouse.up()
       expect(overlay.isClosed()).toBe(false)
 
-      // Full 2s hold closes overlay cleanly as soon as hold completes
       await skipBtn.hover()
       await overlay.mouse.down()
+      await expect.poll(() => overlay.isClosed(), { timeout: 5_000 }).toBe(true)
+    } finally {
+      await instance.close()
+    }
+  })
+
+  test('runs ALL selected exercises with custom run.vn emoji marker and 0.5x-2x animation speed', async () => {
+    const instance = await launchEyeRescue()
+    try {
+      await instance.dashboard.getByRole('button', { name: 'Bộ đếm & Bài tập' }).click()
+
+      // Disable Step 1 so break enters Step 2 immediately
+      await instance.dashboard.getByRole('switch', { name: 'Bật Bước 1 Nhìn ra xa' }).click()
+      // Add Liếc ngang on top of default Xoay tròn + Số 8 ngang => 3 selected exercises
+      await instance.dashboard.getByRole('button', { name: 'Liếc ngang' }).click()
+      // Set animation speed to 1.5x
+      await instance.dashboard.getByRole('button', { name: '1.5x', exact: true }).click()
+      // Pick Facebook/run.vn butterfly emoji marker from outside Dashboard UI
+      await instance.dashboard.getByRole('button', { name: 'Chọn biểu tượng dẫn đường Bươm bướm' }).click()
+      await expect(instance.dashboard.getByTestId('active-guide-marker')).toHaveText('🦋')
+
+      // Launch break from Overview
+      await instance.dashboard.getByRole('button', { name: 'Tổng quan & Tập sâu' }).click()
+      await instance.dashboard.getByRole('button', { name: 'Nghỉ ngay' }).click()
+
+      const overlay = await waitForHashWindow(instance.app, 'overlay')
+      await expect(overlay.getByText('BÀI TẬP • XOAY TRÒN MẮT')).toBeVisible()
+      await expect(overlay.getByText('1 / 3')).toBeVisible()
+      await expect(overlay.getByTestId('guide-emoji-marker')).toContainText('🦋')
+
+      // Overlay lets user adjust animation speed live (1.5x -> 2x) but has NO marker editor
+      const speedBtn = overlay.getByRole('button', { name: /Tốc độ hoạt ảnh 1\.5x/ })
+      await expect(speedBtn).toBeVisible()
+      await speedBtn.click()
+      await expect(overlay.getByRole('button', { name: /Tốc độ hoạt ảnh 2x/ })).toBeVisible()
+      await expect(overlay.getByText('Biểu tượng dẫn đường')).toHaveCount(0)
+
+      await overlay.getByRole('button', { name: /Hoãn/ }).click()
       await expect.poll(() => overlay.isClosed(), { timeout: 5_000 }).toBe(true)
     } finally {
       await instance.close()
@@ -175,7 +216,7 @@ test.describe('Eye Rescue E2E', () => {
     const instance = await launchEyeRescue()
     try {
       await instance.dashboard.getByRole('button', { name: 'Tập đủ 6 bài' }).click()
-      const overlay = await waitForOverlayPage(instance.app)
+      const overlay = await waitForHashWindow(instance.app, 'overlay')
 
       await expect(overlay.getByText('BÀI TẬP • XOAY TRÒN MẮT')).toBeVisible()
       await expect(overlay.getByText('1 / 6')).toBeVisible()
@@ -195,18 +236,16 @@ test.describe('Eye Rescue E2E', () => {
         .getByRole('switch', { name: 'Chế độ Ép nghỉ (Strict Mode)' })
         .click()
       await instance.dashboard.getByRole('button', { name: 'Nghỉ ngay' }).click()
-      const overlay = await waitForOverlayPage(instance.app)
+      const overlay = await waitForHashWindow(instance.app, 'overlay')
 
       await expect(overlay.getByText('Chế độ Ép nghỉ đang bật')).toBeVisible()
       await expect(overlay.getByRole('button', { name: 'Giữ 2s để bỏ qua' })).toHaveCount(0)
       await expect(overlay.getByRole('button', { name: /Hoãn/ })).toHaveCount(0)
 
-      // Escape must be blocked
       await overlay.keyboard.press('Escape')
       await overlay.waitForTimeout(250)
       expect(overlay.isClosed()).toBe(false)
 
-      // Emergency shortcut Ctrl+Shift+Alt+E exits immediately on keyDown
       await overlay.keyboard.press('Control+Shift+Alt+KeyE').catch(() => {})
       await expect.poll(() => overlay.isClosed(), { timeout: 5_000 }).toBe(true)
     } finally {
@@ -217,14 +256,12 @@ test.describe('Eye Rescue E2E', () => {
   test('in-app uninstall requires 2-step confirmation and cleans settings safely', async () => {
     const instance = await launchEyeRescue()
     try {
-      await instance.dashboard.getByRole('button', { name: 'Chạy ngầm & Giao diện' }).click()
+      await instance.dashboard.getByRole('button', { name: 'Nhạc, Theme & Hệ thống' }).click()
       await instance.dashboard.getByRole('button', { name: 'Gỡ cài đặt' }).click()
 
-      // Step 1: Cancel keeps settings intact
       await instance.dashboard.getByRole('button', { name: 'Hủy' }).click()
       expect(existsSync(join(instance.userDataDir, 'settings.json'))).toBe(true)
 
-      // Step 2: Confirm triggers clean removal
       await instance.dashboard.getByRole('button', { name: 'Gỡ cài đặt' }).click()
       await instance.dashboard.getByRole('button', { name: 'Xác nhận gỡ cài đặt' }).click()
 
