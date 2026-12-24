@@ -1,19 +1,24 @@
-import { ipcMain, type IpcMainInvokeEvent } from 'electron'
+import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import { IPC_CHANNELS } from '@shared/constants'
 import {
   breakCompleteInputSchema,
   breakSkipInputSchema,
+  saveTrimmedSoundInputSchema,
   snoozeInputSchema,
+  soundIdInputSchema,
   startCustomExercisesSchema
 } from '@shared/schema'
 import type { AppStatePayload, IpcResult, UninstallResult } from '@shared/types'
 import type { SettingsStore } from './settingsStore'
+import type { SoundStore } from './soundStore'
 import type { TimerEngine } from './timerEngine'
 
 export interface IpcHandlerDeps {
   settingsStore: SettingsStore
+  soundStore: SoundStore
   timerEngine: TimerEngine
   settingsRecovered: boolean
+  getDashboardWindow: () => BrowserWindow | null
   onSettingsUpdated: () => void
   onMinimizeToTray: () => void
   onUninstallApp: () => IpcResult<UninstallResult>
@@ -68,7 +73,15 @@ function handleSecure<T>(
 }
 
 export function registerIpcHandlers(deps: IpcHandlerDeps): void {
-  const { settingsStore, timerEngine, onSettingsUpdated, onMinimizeToTray, onUninstallApp } = deps
+  const {
+    settingsStore,
+    soundStore,
+    timerEngine,
+    getDashboardWindow,
+    onSettingsUpdated,
+    onMinimizeToTray,
+    onUninstallApp
+  } = deps
 
   handleSecure(IPC_CHANNELS.GET_STATE, (): IpcResult<AppStatePayload> => {
     return {
@@ -100,13 +113,8 @@ export function registerIpcHandlers(deps: IpcHandlerDeps): void {
     return result
   })
 
-  handleSecure(IPC_CHANNELS.TIMER_PAUSE, () => {
-    return timerEngine.pause()
-  })
-
-  handleSecure(IPC_CHANNELS.TIMER_RESUME, () => {
-    return timerEngine.resume()
-  })
+  handleSecure(IPC_CHANNELS.TIMER_PAUSE, () => timerEngine.pause())
+  handleSecure(IPC_CHANNELS.TIMER_RESUME, () => timerEngine.resume())
 
   handleSecure(IPC_CHANNELS.TIMER_SNOOZE, (_event, rawInput: unknown) => {
     const parsed = snoozeInputSchema.safeParse(rawInput)
@@ -116,9 +124,10 @@ export function registerIpcHandlers(deps: IpcHandlerDeps): void {
     return timerEngine.snooze(parsed.data?.minutes)
   })
 
-  handleSecure(IPC_CHANNELS.TIMER_START_BREAK_NOW, () => {
-    return timerEngine.startBreakNow()
-  })
+  handleSecure(IPC_CHANNELS.PROMPT_DISMISS, () => timerEngine.dismissPrompt())
+  handleSecure(IPC_CHANNELS.PROMPT_ACCEPT, () => timerEngine.acceptPromptBreak())
+  handleSecure(IPC_CHANNELS.PROMPT_OPEN_NOW, () => timerEngine.openPromptNow())
+  handleSecure(IPC_CHANNELS.TIMER_START_BREAK_NOW, () => timerEngine.startBreakNow())
 
   handleSecure(IPC_CHANNELS.TIMER_START_CUSTOM_EXERCISES, (_event, rawInput: unknown) => {
     const parsed = startCustomExercisesSchema.safeParse(rawInput)
@@ -149,7 +158,76 @@ export function registerIpcHandlers(deps: IpcHandlerDeps): void {
     return { ok: true, data: undefined }
   })
 
-  handleSecure(IPC_CHANNELS.APP_UNINSTALL, (): IpcResult<UninstallResult> => {
-    return onUninstallApp()
+  handleSecure(IPC_CHANNELS.APP_UNINSTALL, (): IpcResult<UninstallResult> => onUninstallApp())
+
+  handleSecure(IPC_CHANNELS.SOUND_PICK_FILE, async () => {
+    return soundStore.pickAudioFile(getDashboardWindow())
+  })
+
+  handleSecure(IPC_CHANNELS.SOUND_SAVE_TRIMMED, (_event, rawInput: unknown) => {
+    const parsed = saveTrimmedSoundInputSchema.safeParse(rawInput)
+    if (!parsed.success) {
+      return validationError(parsed.error.issues[0]?.message ?? 'Dữ liệu âm thanh không hợp lệ')
+    }
+
+    const current = settingsStore.get()
+    if (current.customSounds.length >= 30) {
+      return validationError('Tối đa 30 bài nhạc báo nghỉ — hãy xóa bớt bài cũ trước')
+    }
+
+    const saved = soundStore.saveTrimmedWav(parsed.data)
+    if (!saved.ok) return saved
+
+    const updated = settingsStore.update({
+      customSounds: [...current.customSounds, saved.data],
+      selectedSoundIds: [...current.selectedSoundIds, saved.data.id]
+    })
+    if (updated.ok) {
+      timerEngine.applySettings(updated.data)
+      onSettingsUpdated()
+    } else {
+      soundStore.deleteSoundFile(saved.data.fileName)
+    }
+    return updated
+  })
+
+  handleSecure(IPC_CHANNELS.SOUND_DELETE, (_event, rawInput: unknown) => {
+    const parsed = soundIdInputSchema.safeParse(rawInput)
+    if (!parsed.success) {
+      return validationError('Mã bài nhạc không hợp lệ')
+    }
+
+    const current = settingsStore.get()
+    const target = current.customSounds.find((s) => s.id === parsed.data.soundId)
+    if (!target) {
+      return { ok: true, data: current }
+    }
+
+    const updated = settingsStore.update({
+      customSounds: current.customSounds.filter((s) => s.id !== target.id),
+      selectedSoundIds: current.selectedSoundIds.filter((id) => id !== target.id),
+      lastSoundId: current.lastSoundId === target.id ? null : current.lastSoundId
+    })
+    if (updated.ok) {
+      soundStore.deleteSoundFile(target.fileName)
+      timerEngine.applySettings(updated.data)
+      onSettingsUpdated()
+    }
+    return updated
+  })
+
+  handleSecure(IPC_CHANNELS.SOUND_READ_DATA_URL, (_event, rawInput: unknown) => {
+    const parsed = soundIdInputSchema.safeParse(rawInput)
+    if (!parsed.success) {
+      return validationError('Mã bài nhạc không hợp lệ')
+    }
+    const target = settingsStore.get().customSounds.find((s) => s.id === parsed.data.soundId)
+    if (!target) {
+      return {
+        ok: false,
+        error: { code: 'STORAGE_ERROR', message: 'Không tìm thấy bài nhạc' }
+      }
+    }
+    return soundStore.readSoundDataUrl(target.fileName)
   })
 }

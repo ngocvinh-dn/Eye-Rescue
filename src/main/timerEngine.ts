@@ -5,6 +5,7 @@ import type {
   BreakSession,
   ExerciseId,
   IpcResult,
+  PromptState,
   SkipReason,
   TimerPhase,
   TimerSnapshot
@@ -13,10 +14,13 @@ import type {
 export interface TimerEngineDeps {
   initialSettings: AppSettings
   now?: () => number
+  random?: () => number
   checkFullscreen?: () => Promise<boolean>
   onSnapshot?: (snapshot: TimerSnapshot) => void
   onBreakSessionChanged?: (session: BreakSession | null) => void
-  onPersistRotation?: (patch: Pick<AppSettings, 'lastQuoteIndex' | 'lastExerciseIndex'>) => void
+  onPersistRotation?: (
+    patch: Pick<AppSettings, 'lastQuoteIndex' | 'lastSoundId'>
+  ) => void
 }
 
 const FULLSCREEN_RECHECK_INTERVAL_MS = 15_000
@@ -26,17 +30,19 @@ const WATCHDOG_GRACE_MS = 5_000
 export class TimerEngine {
   private settings: AppSettings
   private readonly now: () => number
+  private readonly random: () => number
   private readonly checkFullscreen: () => Promise<boolean>
   private readonly onSnapshot?: (snapshot: TimerSnapshot) => void
   private readonly onBreakSessionChanged?: (session: BreakSession | null) => void
   private readonly onPersistRotation?: (
-    patch: Pick<AppSettings, 'lastQuoteIndex' | 'lastExerciseIndex'>
+    patch: Pick<AppSettings, 'lastQuoteIndex' | 'lastSoundId'>
   ) => void
 
   private phase: TimerPhase = 'running'
   private totalCycleSeconds: number
   private targetEndMs: number
   private pausedRemainingSeconds: number
+  private activePrompt: PromptState | null = null
   private activeSession: BreakSession | null = null
   private watchdogDeadlineMs: number | null = null
 
@@ -45,11 +51,9 @@ export class TimerEngine {
   private isTicking = false
 
   constructor(deps: TimerEngineDeps) {
-    this.settings = {
-      ...deps.initialSettings,
-      enabledExercises: [...deps.initialSettings.enabledExercises]
-    }
+    this.settings = this.cloneSettings(deps.initialSettings)
     this.now = deps.now ?? (() => Date.now())
+    this.random = deps.random ?? (() => Math.random())
     this.checkFullscreen = deps.checkFullscreen ?? (async () => false)
     this.onSnapshot = deps.onSnapshot
     this.onBreakSessionChanged = deps.onBreakSessionChanged
@@ -65,23 +69,43 @@ export class TimerEngine {
     const preBreakSecondsLeft =
       this.phase === 'pre_break' ? Math.max(0, remainingSeconds) : null
 
+    const prompt: PromptState | null = this.activePrompt
+      ? {
+          ...this.activePrompt,
+          countdownSeconds: preBreakSecondsLeft
+        }
+      : null
+
     return {
       phase: this.phase,
       remainingSeconds,
       totalCycleSeconds: this.totalCycleSeconds,
       preBreakSecondsLeft,
-      nextExerciseId: this.peekNextExerciseId(),
+      nextExerciseId: this.peekFirstExerciseId(),
+      prompt,
       updatedAt: this.now()
     }
   }
 
   public getActiveSession(): BreakSession | null {
-    return this.activeSession ? { ...this.activeSession, exercises: [...this.activeSession.exercises] } : null
+    return this.activeSession
+      ? { ...this.activeSession, exercises: [...this.activeSession.exercises] }
+      : null
   }
 
   public applySettings(next: AppSettings): void {
     const prevInterval = this.settings.workIntervalMinutes
-    this.settings = { ...next, enabledExercises: [...next.enabledExercises] }
+    const prevSpeed = this.settings.animationSpeed
+    this.settings = this.cloneSettings(next)
+
+    // Live-update animation speed when break overlay is open.
+    if (this.activeSession && prevSpeed !== next.animationSpeed) {
+      this.activeSession = {
+        ...this.activeSession,
+        animationSpeed: next.animationSpeed
+      }
+      this.onBreakSessionChanged?.(this.getActiveSession())
+    }
 
     if (prevInterval !== next.workIntervalMinutes) {
       this.totalCycleSeconds = next.workIntervalMinutes * 60
@@ -96,7 +120,7 @@ export class TimerEngine {
 
     if (!next.deferOnFullscreenApp && this.phase === 'deferred_fullscreen') {
       this.fullscreenClearSinceMs = null
-      this.enterPreBreakOrBreak()
+      this.triggerDuePromptOrBreak()
       return
     }
 
@@ -116,13 +140,12 @@ export class TimerEngine {
 
       if (this.phase === 'break_active') {
         if (this.watchdogDeadlineMs !== null && currentNow >= this.watchdogDeadlineMs) {
-          // Watchdog auto-recovers a stuck renderer overlay.
           this.finishBreakSession()
         }
         return
       }
 
-      if (this.phase === 'paused' || this.phase === 'idle_paused') {
+      if (this.phase === 'paused' || this.phase === 'idle_paused' || this.phase === 'prompt_waiting') {
         return
       }
 
@@ -134,26 +157,44 @@ export class TimerEngine {
       const remainingSeconds = this.computeRemainingSeconds()
 
       if (this.phase === 'running') {
-        if (remainingSeconds <= this.settings.preBreakWarningSeconds) {
-          if (this.settings.deferOnFullscreenApp) {
-            const isFs = await this.safeCheckFullscreen()
-            this.lastFullscreenCheckMs = currentNow
-            if (isFs) {
-              this.phase = 'deferred_fullscreen'
-              this.fullscreenClearSinceMs = null
-              this.emitSnapshot()
+        if (this.settings.strictMode) {
+          // Strict Mode: warn at T-preBreakWarningSeconds, then auto-launch strict break at 0s.
+          if (remainingSeconds <= this.settings.preBreakWarningSeconds) {
+            if (this.settings.deferOnFullscreenApp) {
+              const isFs = await this.safeCheckFullscreen()
+              this.lastFullscreenCheckMs = currentNow
+              if (isFs) {
+                this.phase = 'deferred_fullscreen'
+                this.fullscreenClearSinceMs = null
+                this.emitSnapshot()
+                return
+              }
+            }
+
+            if (this.settings.preBreakWarningSeconds > 0 && remainingSeconds > 0) {
+              this.enterStrictPreBreak()
               return
             }
-          }
 
-          if (this.settings.preBreakWarningSeconds > 0 && remainingSeconds > 0) {
-            this.phase = 'pre_break'
-            this.emitSnapshot()
+            this.startScheduledBreak()
             return
           }
-
-          this.startScheduledBreak()
-          return
+        } else {
+          // Normal Mode (v1.1.0): wait until cycle finishes (0s), then open bottom-right CSKH widget.
+          if (remainingSeconds <= 0) {
+            if (this.settings.deferOnFullscreenApp) {
+              const isFs = await this.safeCheckFullscreen()
+              this.lastFullscreenCheckMs = currentNow
+              if (isFs) {
+                this.phase = 'deferred_fullscreen'
+                this.fullscreenClearSinceMs = null
+                this.emitSnapshot()
+                return
+              }
+            }
+            this.enterPromptWaiting()
+            return
+          }
         }
 
         this.emitSnapshot()
@@ -166,13 +207,15 @@ export class TimerEngine {
             const isFs = await this.safeCheckFullscreen()
             this.lastFullscreenCheckMs = currentNow
             if (isFs) {
+              this.activePrompt = null
               this.phase = 'deferred_fullscreen'
               this.fullscreenClearSinceMs = null
               this.emitSnapshot()
               return
             }
           }
-          this.startScheduledBreak()
+          const quote = this.activePrompt?.quote
+          this.startScheduledBreak(quote)
           return
         }
         this.emitSnapshot()
@@ -188,6 +231,7 @@ export class TimerEngine {
 
     const thresholdSeconds = this.settings.idleThresholdMinutes * 60
     if (idleSeconds >= thresholdSeconds && this.phase !== 'idle_paused') {
+      this.activePrompt = null
       this.phase = 'idle_paused'
       this.pausedRemainingSeconds = this.totalCycleSeconds
       this.emitSnapshot()
@@ -204,6 +248,7 @@ export class TimerEngine {
     if (this.phase === 'break_active') {
       this.finishBreakSession()
     }
+    this.activePrompt = null
     this.phase = 'idle_paused'
     this.pausedRemainingSeconds = this.totalCycleSeconds
     this.emitSnapshot()
@@ -214,9 +259,8 @@ export class TimerEngine {
       this.resetCycleToRunning()
       return
     }
-    // Even if autoPauseOnIdle is false, clamp negative drift after sleep.
     if (this.phase === 'running' && this.computeRemainingSeconds() < 0) {
-      this.targetEndMs = this.now() + this.settings.preBreakWarningSeconds * 1000
+      this.targetEndMs = this.now() + Math.max(1, this.settings.preBreakWarningSeconds) * 1000
       this.emitSnapshot()
     }
   }
@@ -228,6 +272,7 @@ export class TimerEngine {
         error: { code: 'INVALID_STATE', message: 'Không thể tạm dừng khi đang trong phiên nghỉ' }
       }
     }
+    this.activePrompt = null
     this.pausedRemainingSeconds = Math.max(1, this.computeRemainingSeconds())
     this.phase = 'paused'
     this.emitSnapshot()
@@ -250,10 +295,11 @@ export class TimerEngine {
 
   public snooze(minutes?: number): IpcResult<TimerSnapshot> {
     if (
-      this.phase === 'break_active' &&
-      this.activeSession &&
-      this.activeSession.mode === 'scheduled' &&
-      this.activeSession.strictMode
+      (this.phase === 'break_active' &&
+        this.activeSession &&
+        this.activeSession.mode === 'scheduled' &&
+        this.activeSession.strictMode) ||
+      (this.phase === 'pre_break' && this.activePrompt?.strictMode)
     ) {
       return {
         ok: false,
@@ -265,6 +311,7 @@ export class TimerEngine {
     }
 
     const snoozeMin = minutes ?? this.settings.snoozeMinutes
+    this.activePrompt = null
     if (this.activeSession) {
       this.activeSession = null
       this.watchdogDeadlineMs = null
@@ -278,9 +325,60 @@ export class TimerEngine {
     return { ok: true, data: this.getSnapshot() }
   }
 
+  /**
+   * Dismisses the bottom-right CSKH break widget ("Bỏ qua") and starts a fresh work cycle.
+   */
+  public dismissPrompt(): IpcResult<TimerSnapshot> {
+    if (this.phase === 'pre_break' && this.activePrompt?.strictMode) {
+      return {
+        ok: false,
+        error: {
+          code: 'INVALID_STATE',
+          message: 'Chế độ Ép nghỉ đang bật nên không thể bỏ qua thông báo'
+        }
+      }
+    }
+    this.activePrompt = null
+    this.resetCycleToRunning()
+    return { ok: true, data: this.getSnapshot() }
+  }
+
+  /**
+   * User clicked "Bắt đầu" on the bottom-right CSKH prompt widget -> enters Break Overlay
+   * straight into Step 1 (Look Away 20s) without repeating an intro screen.
+   */
+  public acceptPromptBreak(): IpcResult<BreakSession> {
+    const quote = this.activePrompt?.quote
+    const session = this.startScheduledBreak(quote)
+    return { ok: true, data: session }
+  }
+
+  /**
+   * Manual trigger ("Nghỉ ngay" from Dashboard or System Tray).
+   * Opens the CSKH corner widget in normal flow or launches break directly.
+   */
   public startBreakNow(): IpcResult<BreakSession> {
     const session = this.startScheduledBreak()
     return { ok: true, data: session }
+  }
+
+  /**
+   * Opens the bottom-right CSKH prompt immediately (used for preview/testing).
+   */
+  public openPromptNow(): IpcResult<TimerSnapshot> {
+    if (this.phase === 'break_active') {
+      return {
+        ok: false,
+        error: { code: 'INVALID_STATE', message: 'Đang trong phiên nghỉ mắt' }
+      }
+    }
+    if (this.settings.strictMode && this.settings.preBreakWarningSeconds > 0) {
+      this.targetEndMs = this.now() + this.settings.preBreakWarningSeconds * 1000
+      this.enterStrictPreBreak()
+    } else {
+      this.enterPromptWaiting()
+    }
+    return { ok: true, data: this.getSnapshot() }
   }
 
   public startCustomExercises(exercises: ExerciseId[]): IpcResult<BreakSession> {
@@ -291,6 +389,7 @@ export class TimerEngine {
       }
     }
 
+    this.activePrompt = null
     const ordered = EXERCISE_ORDER.filter((id) => exercises.includes(id))
     const session: BreakSession = {
       sessionId: randomUUID(),
@@ -302,6 +401,8 @@ export class TimerEngine {
       lookAwaySeconds: 0,
       exercises: ordered,
       exerciseSeconds: this.settings.exerciseSeconds,
+      animationSpeed: this.settings.animationSpeed,
+      guideMarker: this.settings.guideMarker,
       snoozeMinutes: this.settings.snoozeMinutes,
       soundEnabled: this.settings.soundEnabled,
       soundVolume: this.settings.soundVolume,
@@ -360,7 +461,7 @@ export class TimerEngine {
         currentNow - this.fullscreenClearSinceMs >= FULLSCREEN_STABILITY_MS
       ) {
         this.fullscreenClearSinceMs = null
-        this.enterPreBreakOrBreak()
+        this.triggerDuePromptOrBreak()
       }
       return
     }
@@ -378,51 +479,122 @@ export class TimerEngine {
       this.emitSnapshot()
     } else if (currentNow - this.fullscreenClearSinceMs >= FULLSCREEN_STABILITY_MS) {
       this.fullscreenClearSinceMs = null
-      this.enterPreBreakOrBreak()
+      this.triggerDuePromptOrBreak()
     }
   }
 
-  private enterPreBreakOrBreak(): void {
-    if (this.settings.preBreakWarningSeconds > 0) {
-      this.phase = 'pre_break'
-      this.targetEndMs = this.now() + this.settings.preBreakWarningSeconds * 1000
-      this.emitSnapshot()
+  private triggerDuePromptOrBreak(): void {
+    if (this.settings.strictMode) {
+      if (this.settings.preBreakWarningSeconds > 0) {
+        this.targetEndMs = this.now() + this.settings.preBreakWarningSeconds * 1000
+        this.enterStrictPreBreak()
+      } else {
+        this.startScheduledBreak()
+      }
       return
     }
-    this.startScheduledBreak()
+    this.enterPromptWaiting()
   }
 
-  private startScheduledBreak(): BreakSession {
-    const nextQuoteIndex = (this.settings.lastQuoteIndex + 1) % BREAK_QUOTES.length
-    const exercises: ExerciseId[] = []
-    let nextExerciseIndex = this.settings.lastExerciseIndex
-
-    if (this.settings.exerciseEnabled && this.settings.enabledExercises.length > 0) {
-      const pool = this.settings.enabledExercises
-      nextExerciseIndex = (this.settings.lastExerciseIndex + 1) % pool.length
-      exercises.push(pool[nextExerciseIndex])
+  private enterPromptWaiting(): void {
+    const { quote, soundId } = this.advancePromptMedia()
+    this.phase = 'prompt_waiting'
+    this.activePrompt = {
+      quote,
+      strictMode: false,
+      countdownSeconds: null,
+      soundId,
+      soundEnabled: this.settings.soundEnabled,
+      soundVolume: this.settings.soundVolume,
+      snoozeMinutes: this.settings.snoozeMinutes,
+      startedAt: this.now()
     }
+    this.emitSnapshot()
+  }
+
+  private enterStrictPreBreak(): void {
+    const { quote, soundId } = this.advancePromptMedia()
+    this.phase = 'pre_break'
+    this.activePrompt = {
+      quote,
+      strictMode: true,
+      countdownSeconds: this.computeRemainingSeconds(),
+      soundId,
+      soundEnabled: this.settings.soundEnabled,
+      soundVolume: this.settings.soundVolume,
+      snoozeMinutes: this.settings.snoozeMinutes,
+      startedAt: this.now()
+    }
+    this.emitSnapshot()
+  }
+
+  private advancePromptMedia(): { quote: string; soundId: string | null } {
+    const nextQuoteIndex = (this.settings.lastQuoteIndex + 1) % BREAK_QUOTES.length
+    const soundId = this.pickBreakSoundId()
 
     this.settings = {
       ...this.settings,
       lastQuoteIndex: nextQuoteIndex,
-      lastExerciseIndex: nextExerciseIndex
+      lastSoundId: soundId
     }
     this.onPersistRotation?.({
       lastQuoteIndex: nextQuoteIndex,
-      lastExerciseIndex: nextExerciseIndex
+      lastSoundId: soundId
     })
+
+    return {
+      quote: BREAK_QUOTES[nextQuoteIndex],
+      soundId
+    }
+  }
+
+  private pickBreakSoundId(): string | null {
+    const existingIds = new Set(this.settings.customSounds.map((s) => s.id))
+    const selected = this.settings.selectedSoundIds.filter((id) => existingIds.has(id))
+    if (selected.length === 0) return null
+    if (selected.length === 1) return selected[0]
+
+    // Random pick among multiple selected tracks without immediately repeating lastSoundId.
+    const candidates = selected.filter((id) => id !== this.settings.lastSoundId)
+    const pool = candidates.length > 0 ? candidates : selected
+    const idx = Math.min(pool.length - 1, Math.floor(this.random() * pool.length))
+    return pool[idx]
+  }
+
+  private startScheduledBreak(existingQuote?: string): BreakSession {
+    let quote = existingQuote
+    if (!quote) {
+      const nextQuoteIndex = (this.settings.lastQuoteIndex + 1) % BREAK_QUOTES.length
+      this.settings = {
+        ...this.settings,
+        lastQuoteIndex: nextQuoteIndex
+      }
+      this.onPersistRotation?.({
+        lastQuoteIndex: nextQuoteIndex,
+        lastSoundId: this.settings.lastSoundId
+      })
+      quote = BREAK_QUOTES[nextQuoteIndex]
+    }
+
+    this.activePrompt = null
+
+    // v1.1.0: Run ALL selected exercises in order (not just 1 rotating exercise).
+    const exercises: ExerciseId[] = this.settings.exerciseEnabled
+      ? EXERCISE_ORDER.filter((id) => this.settings.enabledExercises.includes(id))
+      : []
 
     const session: BreakSession = {
       sessionId: randomUUID(),
       mode: 'scheduled',
       strictMode: this.settings.strictMode,
-      quote: BREAK_QUOTES[nextQuoteIndex],
-      introSeconds: this.settings.introMessageSeconds,
+      quote,
+      introSeconds: 0, // Quote already appeared in the CSKH corner widget; start straight into Look Away 20s!
       lookAwayEnabled: this.settings.lookAwayEnabled,
       lookAwaySeconds: this.settings.lookAwaySeconds,
       exercises,
       exerciseSeconds: this.settings.exerciseSeconds,
+      animationSpeed: this.settings.animationSpeed,
+      guideMarker: this.settings.guideMarker,
       snoozeMinutes: this.settings.snoozeMinutes,
       soundEnabled: this.settings.soundEnabled,
       soundVolume: this.settings.soundVolume,
@@ -441,7 +613,7 @@ export class TimerEngine {
       session.introSeconds +
       (session.lookAwayEnabled ? session.lookAwaySeconds : 0) +
       session.exercises.length * session.exerciseSeconds +
-      2 // completion screen
+      2
 
     this.watchdogDeadlineMs = this.now() + totalBreakSeconds * 1000 + WATCHDOG_GRACE_MS
     this.onBreakSessionChanged?.(this.getActiveSession())
@@ -457,6 +629,7 @@ export class TimerEngine {
 
   private resetCycleToRunning(): void {
     this.phase = 'running'
+    this.activePrompt = null
     this.totalCycleSeconds = this.settings.workIntervalMinutes * 60
     this.pausedRemainingSeconds = this.totalCycleSeconds
     this.targetEndMs = this.now() + this.totalCycleSeconds * 1000
@@ -468,17 +641,19 @@ export class TimerEngine {
     if (this.phase === 'paused' || this.phase === 'idle_paused') {
       return this.pausedRemainingSeconds
     }
-    if (this.phase === 'deferred_fullscreen' || this.phase === 'break_active') {
+    if (
+      this.phase === 'deferred_fullscreen' ||
+      this.phase === 'prompt_waiting' ||
+      this.phase === 'break_active'
+    ) {
       return 0
     }
     return Math.max(0, Math.ceil((this.targetEndMs - this.now()) / 1000))
   }
 
-  private peekNextExerciseId(): ExerciseId {
-    const pool = this.settings.enabledExercises
-    if (pool.length === 0) return EXERCISE_ORDER[0]
-    const nextIdx = (this.settings.lastExerciseIndex + 1) % pool.length
-    return pool[nextIdx]
+  private peekFirstExerciseId(): ExerciseId {
+    const ordered = EXERCISE_ORDER.filter((id) => this.settings.enabledExercises.includes(id))
+    return ordered[0] ?? EXERCISE_ORDER[0]
   }
 
   private async safeCheckFullscreen(): Promise<boolean> {
@@ -486,6 +661,15 @@ export class TimerEngine {
       return await this.checkFullscreen()
     } catch {
       return false
+    }
+  }
+
+  private cloneSettings(src: AppSettings): AppSettings {
+    return {
+      ...src,
+      enabledExercises: [...src.enabledExercises],
+      customSounds: src.customSounds.map((s) => ({ ...s })),
+      selectedSoundIds: [...src.selectedSoundIds]
     }
   }
 

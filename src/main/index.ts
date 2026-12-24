@@ -17,6 +17,7 @@ import {
   syncLaunchAtStartup
 } from './osIntegration'
 import { SettingsStore } from './settingsStore'
+import { SoundStore } from './soundStore'
 import { TimerEngine } from './timerEngine'
 import { createTrayNativeImage } from './trayIcon'
 import { TrayManager } from './trayManager'
@@ -38,6 +39,7 @@ let tickInterval: NodeJS.Timeout | null = null
 let isQuitting = false
 
 let settingsStore: SettingsStore
+let soundStore: SoundStore
 let timerEngine: TimerEngine
 let trayManager: TrayManager
 
@@ -152,8 +154,8 @@ function showPreBreakToast(): void {
   }
 
   const workArea = screen.getPrimaryDisplay().workArea
-  const width = 368
-  const height = 104
+  const width = 396
+  const height = 228
   const margin = 18
 
   const win = new BrowserWindow({
@@ -319,7 +321,7 @@ function handleSnapshotUpdate(snapshot: TimerSnapshot): void {
   trayManager.update(snapshot, settings)
   broadcast(IPC_CHANNELS.EVENT_TIMER_TICK, snapshot)
 
-  if (snapshot.phase === 'pre_break') {
+  if (snapshot.phase === 'prompt_waiting' || snapshot.phase === 'pre_break') {
     showPreBreakToast()
   } else {
     closePreBreakToast()
@@ -352,15 +354,17 @@ if (hasSingleInstanceLock) {
       callback(false)
     })
 
-    const settingsPath = join(app.getPath('userData'), 'settings.json')
+    const userDataDir = app.getPath('userData')
+    const settingsPath = join(userDataDir, 'settings.json')
     settingsStore = new SettingsStore(settingsPath)
+    soundStore = new SoundStore(userDataDir)
     const { settings, recovered } = settingsStore.load()
     syncLaunchAtStartup(settings.launchAtStartup)
 
     trayManager = new TrayManager({
       onShowDashboard: () => showDashboard(),
       onStartBreakNow: () => {
-        timerEngine.startBreakNow()
+        timerEngine.openPromptNow()
       },
       onSnooze: () => {
         timerEngine.snooze()
@@ -391,8 +395,10 @@ if (hasSingleInstanceLock) {
 
     registerIpcHandlers({
       settingsStore,
+      soundStore,
       timerEngine,
       settingsRecovered: recovered,
+      getDashboardWindow: () => dashboardWindow,
       onSettingsUpdated: handleSettingsChanged,
       onMinimizeToTray: () => {
         if (dashboardWindow && !dashboardWindow.isDestroyed()) {
@@ -400,7 +406,8 @@ if (hasSingleInstanceLock) {
         }
       },
       onUninstallApp: () => {
-        return performAppUninstall(app.getPath('userData'), () => {
+        soundStore.removeAllSounds()
+        return performAppUninstall(userDataDir, () => {
           isQuitting = true
           app.quit()
         })

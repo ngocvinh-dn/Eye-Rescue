@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, renameSync, writeFileSync, readFileSync, unlinkSync } from 'fs'
 import { dirname, join } from 'path'
 import { DEFAULT_SETTINGS } from '@shared/constants'
-import { appSettingsSchema, validateMergedSettings } from '@shared/schema'
+import { appSettingsSchema, migrateRawSettings, validateMergedSettings } from '@shared/schema'
 import type { AppSettings, IpcResult } from '@shared/types'
 
 export interface LoadSettingsResult {
@@ -10,26 +10,32 @@ export interface LoadSettingsResult {
   corruptBackupPath?: string
 }
 
+function cloneSettings(src: AppSettings): AppSettings {
+  return {
+    ...src,
+    enabledExercises: [...src.enabledExercises],
+    customSounds: src.customSounds.map((s) => ({ ...s })),
+    selectedSoundIds: [...src.selectedSoundIds]
+  }
+}
+
 export class SettingsStore {
   private readonly filePath: string
-  private current: AppSettings = { ...DEFAULT_SETTINGS }
+  private current: AppSettings = cloneSettings(DEFAULT_SETTINGS)
 
   constructor(filePath: string) {
     this.filePath = filePath
   }
 
   public get(): AppSettings {
-    return {
-      ...this.current,
-      enabledExercises: [...this.current.enabledExercises]
-    }
+    return cloneSettings(this.current)
   }
 
   public load(): LoadSettingsResult {
     mkdirSync(dirname(this.filePath), { recursive: true })
 
     if (!existsSync(this.filePath)) {
-      this.current = { ...DEFAULT_SETTINGS, enabledExercises: [...DEFAULT_SETTINGS.enabledExercises] }
+      this.current = cloneSettings(DEFAULT_SETTINGS)
       this.writeAtomic(this.current)
       return { settings: this.get(), recovered: false }
     }
@@ -37,9 +43,18 @@ export class SettingsStore {
     try {
       const rawText = readFileSync(this.filePath, 'utf-8')
       const parsedJson: unknown = JSON.parse(rawText)
-      const parsed = appSettingsSchema.safeParse(parsedJson)
+      const wasLegacy =
+        typeof parsedJson === 'object' &&
+        parsedJson !== null &&
+        (parsedJson as Record<string, unknown>).schemaVersion === 1
+
+      const migrated = migrateRawSettings(parsedJson)
+      const parsed = appSettingsSchema.safeParse(migrated)
       if (parsed.success) {
         this.current = parsed.data
+        if (wasLegacy) {
+          this.writeAtomic(this.current)
+        }
         return { settings: this.get(), recovered: false }
       }
       return this.recoverCorruptFile()
@@ -77,9 +92,10 @@ export class SettingsStore {
   }
 
   public reset(): IpcResult<AppSettings> {
+    // Keep uploaded sound library metadata intact on reset; only reset preferences.
     const defaults: AppSettings = {
-      ...DEFAULT_SETTINGS,
-      enabledExercises: [...DEFAULT_SETTINGS.enabledExercises]
+      ...cloneSettings(DEFAULT_SETTINGS),
+      customSounds: this.current.customSounds.map((s) => ({ ...s }))
     }
     try {
       this.writeAtomic(defaults)
@@ -110,7 +126,7 @@ export class SettingsStore {
       // Best-effort backup; continue recovering with defaults.
     }
 
-    this.current = { ...DEFAULT_SETTINGS, enabledExercises: [...DEFAULT_SETTINGS.enabledExercises] }
+    this.current = cloneSettings(DEFAULT_SETTINGS)
     this.writeAtomic(this.current)
     return {
       settings: this.get(),
@@ -126,7 +142,6 @@ export class SettingsStore {
     try {
       renameSync(tmpPath, this.filePath)
     } catch {
-      // Fallback for Windows locks where rename over existing fails.
       if (existsSync(this.filePath)) {
         unlinkSync(this.filePath)
       }

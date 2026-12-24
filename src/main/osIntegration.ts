@@ -82,11 +82,15 @@ export function performAppUninstall(
 ): IpcResult<UninstallResult> {
   syncLaunchAtStartup(false)
 
-  // Clean local settings files safely.
+  // Clean local settings & uploaded sound clips safely.
   try {
     const settingsFile = join(userDataDir, 'settings.json')
     if (existsSync(settingsFile)) {
       rmSync(settingsFile, { force: true })
+    }
+    const soundsDir = join(userDataDir, 'sounds')
+    if (existsSync(soundsDir)) {
+      rmSync(soundsDir, { recursive: true, force: true })
     }
   } catch {
     // Best-effort cleanup; continue uninstall flow.

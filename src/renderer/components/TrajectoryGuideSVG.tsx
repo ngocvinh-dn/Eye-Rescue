@@ -1,11 +1,14 @@
 import { useMemo } from 'react'
 import { EXERCISES } from '@shared/constants'
+import { THEMES } from '@shared/themes'
 import { sampleTrajectoryPath } from '@shared/trajectories'
-import type { ExerciseId, TrajectoryPoint } from '@shared/types'
+import type { ExerciseId, ThemeId, TrajectoryPoint } from '@shared/types'
 
 interface TrajectoryGuideSVGProps {
   exerciseId: ExerciseId
   point: TrajectoryPoint
+  themeId?: ThemeId
+  guideMarker?: string
 }
 
 const VIEW_W = 460
@@ -72,7 +75,14 @@ function computeDirectionArrows(
   })
 }
 
-export function TrajectoryGuideSVG({ exerciseId, point }: TrajectoryGuideSVGProps) {
+export function TrajectoryGuideSVG({
+  exerciseId,
+  point,
+  themeId = 'sage',
+  guideMarker = 'dot'
+}: TrajectoryGuideSVGProps) {
+  const palette = THEMES[themeId]
+
   const { pathD, arrows } = useMemo(() => {
     const rawPts = sampleTrajectoryPath(exerciseId, 160)
     const svgPts = rawPts.map((pt) => mapToSvg(exerciseId, pt.nx, pt.ny))
@@ -88,11 +98,25 @@ export function TrajectoryGuideSVG({ exerciseId, point }: TrajectoryGuideSVGProp
 
   const dot = mapToSvg(exerciseId, point.nx, point.ny)
   const showReverseBadge = EXERCISES[exerciseId].hasReverseHalf && point.reversed
+  const isCustomEmoji = guideMarker !== 'dot' && guideMarker.trim().length > 0
 
   return (
-    <div className="relative flex w-full max-w-[540px] flex-col items-center justify-center rounded-3xl border border-[#2a3b36] bg-[#121c1a]/90 px-6 py-4 shadow-[0_12px_40px_rgba(0,0,0,0.28)]">
+    <div
+      className="relative flex w-full max-w-[540px] flex-col items-center justify-center rounded-3xl px-6 py-4 shadow-[0_12px_40px_rgba(0,0,0,0.28)]"
+      style={{
+        backgroundColor: palette.overlayCardBg,
+        border: `1px solid ${palette.overlayCardBorder}`
+      }}
+    >
       {showReverseBadge && (
-        <div className="absolute right-4 top-3 inline-flex items-center gap-1.5 rounded-full border border-[#5a3b1a] bg-[#3a2612]/90 px-3 py-1 text-xs font-semibold text-[#ffb872]">
+        <div
+          className="absolute right-4 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
+          style={{
+            border: `1px solid ${palette.eyeWarm}55`,
+            backgroundColor: `${palette.eyeWarm}22`,
+            color: palette.eyeWarm
+          }}
+        >
           <span>Đổi chiều ↺</span>
         </div>
       )}
@@ -116,27 +140,24 @@ export function TrajectoryGuideSVG({ exerciseId, point }: TrajectoryGuideSVGProp
           </filter>
         </defs>
 
-        {/* Ambient wide track */}
         <path
           d={pathD}
-          stroke="#20594B"
-          strokeOpacity="0.45"
+          stroke={palette.trackGlow}
+          strokeOpacity="0.48"
           strokeWidth="14"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
 
-        {/* Crisp dashed guide curve */}
         <path
           d={pathD}
-          stroke="#87D5BF"
+          stroke={palette.trackDash}
           strokeWidth="3"
           strokeDasharray="8 8"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
 
-        {/* Directional amber chevron arrows */}
         {arrows.map((arrow, idx) => (
           <g
             key={idx}
@@ -144,7 +165,7 @@ export function TrajectoryGuideSVG({ exerciseId, point }: TrajectoryGuideSVGProp
           >
             <path
               d="M -6 -6 L 4 0 L -6 6"
-              stroke="#FFB872"
+              stroke={palette.trackArrow}
               strokeWidth="3"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -152,12 +173,28 @@ export function TrajectoryGuideSVG({ exerciseId, point }: TrajectoryGuideSVGProp
           </g>
         ))}
 
-        {/* Luminous tracking dot synced 100% with GiantEyeSVG pupil */}
-        <g filter="url(#er-dot-glow)">
-          <circle cx={dot.x} cy={dot.y} r="13" fill="#FFB872" fillOpacity="0.28" />
-          <circle cx={dot.x} cy={dot.y} r="8.5" fill="#FFB872" stroke="#08100E" strokeWidth="2.5" />
-          <circle cx={dot.x} cy={dot.y} r="3.5" fill="#FFF7EC" />
-        </g>
+        {/* Luminous dot OR Facebook / run.vn emoji marker at equivalent ~22px size */}
+        {isCustomEmoji ? (
+          <g data-testid="guide-emoji-marker" transform={`translate(${dot.x.toFixed(1)}, ${dot.y.toFixed(1)})`}>
+            <circle cx="0" cy="0" r="14" fill={palette.eyeWarm} fillOpacity="0.22" filter="url(#er-dot-glow)" />
+            <text
+              x="0"
+              y="1"
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize="22"
+              style={{ fontFamily: '"Segoe UI Emoji", "Apple Color Emoji", sans-serif' }}
+            >
+              {guideMarker}
+            </text>
+          </g>
+        ) : (
+          <g data-testid="guide-dot-marker" filter="url(#er-dot-glow)">
+            <circle cx={dot.x} cy={dot.y} r="13" fill={palette.eyeWarm} fillOpacity="0.28" />
+            <circle cx={dot.x} cy={dot.y} r="8.5" fill={palette.eyeWarm} stroke="#08100E" strokeWidth="2.5" />
+            <circle cx={dot.x} cy={dot.y} r="3.5" fill="#FFF7EC" />
+          </g>
+        )}
       </svg>
     </div>
   )

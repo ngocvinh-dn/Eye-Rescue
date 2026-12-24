@@ -5,6 +5,7 @@ import type {
   BreakSession,
   ExerciseId,
   EyeRescueApi,
+  SaveTrimmedSoundInput,
   SkipReason,
   TimerSnapshot
 } from '@shared/types'
@@ -18,6 +19,9 @@ const api: EyeRescueApi = {
   resumeTimer: () => ipcRenderer.invoke(IPC_CHANNELS.TIMER_RESUME),
   snoozeTimer: (minutes?: number) =>
     ipcRenderer.invoke(IPC_CHANNELS.TIMER_SNOOZE, minutes === undefined ? undefined : { minutes }),
+  dismissPrompt: () => ipcRenderer.invoke(IPC_CHANNELS.PROMPT_DISMISS),
+  acceptPromptBreak: () => ipcRenderer.invoke(IPC_CHANNELS.PROMPT_ACCEPT),
+  openPromptNow: () => ipcRenderer.invoke(IPC_CHANNELS.PROMPT_OPEN_NOW),
   startBreakNow: () => ipcRenderer.invoke(IPC_CHANNELS.TIMER_START_BREAK_NOW),
   startCustomExercises: (exercises: ExerciseId[]) =>
     ipcRenderer.invoke(IPC_CHANNELS.TIMER_START_CUSTOM_EXERCISES, { exercises }),
@@ -26,6 +30,13 @@ const api: EyeRescueApi = {
     ipcRenderer.invoke(IPC_CHANNELS.BREAK_COMPLETE, { sessionId }),
   minimizeToTray: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW_MINIMIZE_TO_TRAY),
   uninstallApp: () => ipcRenderer.invoke(IPC_CHANNELS.APP_UNINSTALL),
+  pickAudioFile: () => ipcRenderer.invoke(IPC_CHANNELS.SOUND_PICK_FILE),
+  saveTrimmedSound: (input: SaveTrimmedSoundInput) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SOUND_SAVE_TRIMMED, input),
+  deleteCustomSound: (soundId: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SOUND_DELETE, { soundId }),
+  readCustomSoundDataUrl: (soundId: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SOUND_READ_DATA_URL, { soundId }),
 
   onTimerTick: (listener: (snapshot: TimerSnapshot) => void) => {
     const wrapped = (_event: Electron.IpcRendererEvent, snapshot: TimerSnapshot): void => {

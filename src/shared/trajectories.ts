@@ -1,4 +1,4 @@
-import type { ExerciseId, TrajectoryPoint } from './types'
+import type { AnimationSpeed, ExerciseId, TrajectoryPoint } from './types'
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value))
@@ -32,23 +32,36 @@ function evalZigzagAt(t: number): { nx: number; ny: number } {
   }
 }
 
+function pingPong(scaledProgress: number): { u: number; reversed: boolean } {
+  const cycleIndex = Math.floor(scaledProgress)
+  const frac = scaledProgress - cycleIndex
+  const reversed = cycleIndex % 2 === 1
+  return {
+    u: reversed ? 1 - frac : frac,
+    reversed
+  }
+}
+
 /**
  * Pure single-source-of-truth trajectory function for all 6 eye exercises.
- * Both GiantEyeSVG (pupil tracking) and TrajectoryGuideSVG (glowing guide dot)
- * consume this function so visual motion stays 100% synchronized.
+ * `speed` (0.5x..2x) scales animation motion speed independently of exercise duration,
+ * while maintaining zero discontinuity across reversal boundaries.
  */
-export function evaluateTrajectory(exerciseId: ExerciseId, rawProgress: number): TrajectoryPoint {
+export function evaluateTrajectory(
+  exerciseId: ExerciseId,
+  rawProgress: number,
+  speed: AnimationSpeed = 1
+): TrajectoryPoint {
   const p = clamp(rawProgress, 0, 1)
 
   switch (exerciseId) {
     case 'circle': {
       const reversed = p >= 0.5
       const u = reversed ? (p - 0.5) * 2 : p * 2
-      const turns = 2
+      const halfSweep = Math.PI * 2 * (2 * speed)
       const startAngle = -Math.PI / 2
-      const angle = reversed
-        ? startAngle - u * Math.PI * 2 * turns
-        : startAngle + u * Math.PI * 2 * turns
+      const endAngle = startAngle + halfSweep
+      const angle = reversed ? endAngle - u * halfSweep : startAngle + u * halfSweep
       return {
         nx: clamp(Math.cos(angle), -1, 1),
         ny: clamp(Math.sin(angle), -1, 1),
@@ -57,7 +70,7 @@ export function evaluateTrajectory(exerciseId: ExerciseId, rawProgress: number):
     }
 
     case 'horizontal': {
-      const cycles = 4
+      const cycles = 4 * speed
       const nx = Math.sin(p * Math.PI * 2 * cycles)
       return {
         nx: clamp(nx, -1, 1),
@@ -67,7 +80,7 @@ export function evaluateTrajectory(exerciseId: ExerciseId, rawProgress: number):
     }
 
     case 'vertical': {
-      const cycles = 4
+      const cycles = 4 * speed
       const ny = -Math.sin(p * Math.PI * 2 * cycles)
       return {
         nx: 0,
@@ -77,7 +90,7 @@ export function evaluateTrajectory(exerciseId: ExerciseId, rawProgress: number):
     }
 
     case 'figure8': {
-      const loops = 3
+      const loops = 3 * speed
       const theta = p * Math.PI * 2 * loops
       const nx = Math.sin(theta)
       const ny = Math.sin(2 * theta) * 0.72
@@ -89,8 +102,7 @@ export function evaluateTrajectory(exerciseId: ExerciseId, rawProgress: number):
     }
 
     case 'zigzag': {
-      const reversed = p >= 0.5
-      const u = reversed ? 1 - (p - 0.5) * 2 : p * 2
+      const { u, reversed } = pingPong(p * 2 * speed)
       const pt = evalZigzagAt(u)
       return {
         nx: clamp(pt.nx, -1, 1),
@@ -100,8 +112,7 @@ export function evaluateTrajectory(exerciseId: ExerciseId, rawProgress: number):
     }
 
     case 'spiral': {
-      const reversed = p >= 0.5
-      const u = reversed ? 1 - (p - 0.5) * 2 : p * 2
+      const { u, reversed } = pingPong(p * 2 * speed)
       const turns = 2.5
       const radius = 1 - 0.86 * u
       const angle = -Math.PI / 2 + u * Math.PI * 2 * turns
@@ -116,7 +127,7 @@ export function evaluateTrajectory(exerciseId: ExerciseId, rawProgress: number):
 
 /**
  * Generates normalized sample points representing the static guide curve
- * for TrajectoryGuideSVG so the visible dashed track matches the dot path exactly.
+ * for TrajectoryGuideSVG so the visible dashed track matches the marker path exactly.
  */
 export function sampleTrajectoryPath(
   exerciseId: ExerciseId,
@@ -158,7 +169,6 @@ export function sampleTrajectoryPath(
     return ZIGZAG_VERTICES.map(([nx, ny]) => ({ nx, ny }))
   }
 
-  // spiral: single sweep from outer edge to center
   for (let i = 0; i <= samples; i++) {
     const u = i / samples
     const turns = 2.5

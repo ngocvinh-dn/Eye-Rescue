@@ -7,7 +7,9 @@
 @import '@fontsource/jetbrains-mono/700.css';
 @import 'tailwindcss';
 
-:root {
+/* Theme 1: Sage Mist (Default — Soothing Light Mint-Cream) */
+:root,
+[data-theme='sage'] {
   --er-primary: #006250;
   --er-on-primary: #ffffff;
   --er-secondary-container: #d4ece5;
@@ -29,7 +31,8 @@
   --er-outline-variant: #bec9c4;
 }
 
-.dark {
+/* Theme 2: Midnight Pine (Calm Forest Dark) */
+[data-theme='pine'] {
   --er-primary: #87d5bf;
   --er-on-primary: #00382d;
   --er-secondary-container: #28413b;
@@ -45,10 +48,79 @@
   --er-surface-low: #151d1c;
   --er-surface-container: #1b2523;
   --er-surface-high: #232f2c;
-  --er-surface-lowest: #08100e;
+  --er-surface-lowest: #111b19;
   --er-on-surface: #dce4e1;
-  --er-on-surface-variant: #bec9c4;
-  --er-outline-variant: #35403c;
+  --er-on-surface-variant: #a6b7b2;
+  --er-outline-variant: #303d39;
+}
+
+/* Theme 3: Warm Apricot (Blue-Light-Filtered Paper Cream) */
+[data-theme='sunset'] {
+  --er-primary: #b8532a;
+  --er-on-primary: #ffffff;
+  --er-secondary-container: #f4decb;
+  --er-on-secondary-container: #4f2210;
+  --er-tertiary-container: #f9e6be;
+  --er-on-tertiary-container: #573700;
+  --er-error: #b42318;
+  --er-error-container: #fee4e2;
+  --er-on-error-container: #7a271a;
+  --er-success: #2a7f56;
+  --er-warning: #c87918;
+  --er-surface: #fbf6ee;
+  --er-surface-low: #f4ecdf;
+  --er-surface-container: #ede1d0;
+  --er-surface-high: #e4d4be;
+  --er-surface-lowest: #fffcf7;
+  --er-on-surface: #2b1d15;
+  --er-on-surface-variant: #654e41;
+  --er-outline-variant: #d9c5b2;
+}
+
+/* Theme 4: Twilight Lavender (Soothing Evening Dark) */
+[data-theme='lavender'] {
+  --er-primary: #b4a2f8;
+  --er-on-primary: #1f1448;
+  --er-secondary-container: #312c52;
+  --er-on-secondary-container: #e3dcff;
+  --er-tertiary-container: #512f42;
+  --er-on-tertiary-container: #ffd8e4;
+  --er-error: #ffb4ab;
+  --er-error-container: #6b1526;
+  --er-on-error-container: #ffd9df;
+  --er-success: #67d4a5;
+  --er-warning: #f5b8c8;
+  --er-surface: #141320;
+  --er-surface-low: #1b1a2b;
+  --er-surface-container: #232136;
+  --er-surface-high: #2c2944;
+  --er-surface-lowest: #181726;
+  --er-on-surface: #e9e6f6;
+  --er-on-surface-variant: #afa8cc;
+  --er-outline-variant: #3b3757;
+}
+
+/* Theme 5: Nordic Ocean (Cool Mist Blue Light) */
+[data-theme='ocean'] {
+  --er-primary: #1d5e87;
+  --er-on-primary: #ffffff;
+  --er-secondary-container: #d3e7f5;
+  --er-on-secondary-container: #12374f;
+  --er-tertiary-container: #fae0d4;
+  --er-on-tertiary-container: #5c2714;
+  --er-error: #ba1a1a;
+  --er-error-container: #ffdad6;
+  --er-on-error-container: #93000a;
+  --er-success: #1b8a6b;
+  --er-warning: #d47a4c;
+  --er-surface: #f1f6fa;
+  --er-surface-low: #e6eff6;
+  --er-surface-container: #dce8f2;
+  --er-surface-high: #d0dfec;
+  --er-surface-lowest: #f8fbfe;
+  --er-on-surface: #14222e;
+  --er-on-surface-variant: #445a6b;
+  --er-outline-variant: #bccfda;
 }
 
 @layer base {
@@ -102,11 +174,11 @@
 @keyframes er-toast-in {
   0% {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(18px) scale(0.97);
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 

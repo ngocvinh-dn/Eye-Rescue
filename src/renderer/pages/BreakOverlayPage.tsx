@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlarmClock, Lock, Square } from 'lucide-react'
-import { EXERCISES } from '@shared/constants'
+import { AlarmClock, Gauge, Lock, Square } from 'lucide-react'
+import { ANIMATION_SPEEDS, EXERCISES } from '@shared/constants'
+import { THEMES } from '@shared/themes'
 import { evaluateTrajectory } from '@shared/trajectories'
-import type { BreakSession, ExerciseId, TrajectoryPoint } from '@shared/types'
+import type { AnimationSpeed, BreakSession, ExerciseId, ThemeId, TrajectoryPoint } from '@shared/types'
 import { GiantEyeSVG } from '../components/GiantEyeSVG'
 import { HoldToSkipButton } from '../components/HoldToSkipButton'
 import { TrajectoryGuideSVG } from '../components/TrajectoryGuideSVG'
@@ -16,6 +17,7 @@ type Stage =
 
 interface BreakOverlayPageProps {
   session: BreakSession | null
+  themeId: ThemeId
 }
 
 function buildStages(session: BreakSession): Stage[] {
@@ -51,15 +53,23 @@ function formatSeconds(sec: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
-export function BreakOverlayPage({ session }: BreakOverlayPageProps) {
+export function BreakOverlayPage({ session, themeId }: BreakOverlayPageProps) {
+  const palette = THEMES[themeId]
   const stages = useMemo(() => (session ? buildStages(session) : []), [session])
   const [stageIndex, setStageIndex] = useState(0)
   const [stageProgress, setStageProgress] = useState(0)
   const [remainingSeconds, setRemainingSeconds] = useState(0)
+  const [localSpeed, setLocalSpeed] = useState<AnimationSpeed>(session?.animationSpeed ?? 1)
   const completedSessionIdRef = useRef<string | null>(null)
   const lastSoundStageRef = useRef<string>('')
 
   const currentStage: Stage | undefined = stages[stageIndex]
+
+  useEffect(() => {
+    if (session?.animationSpeed) {
+      setLocalSpeed(session.animationSpeed)
+    }
+  }, [session?.animationSpeed])
 
   useEffect(() => {
     setStageIndex(0)
@@ -86,16 +96,14 @@ export function BreakOverlayPage({ session }: BreakOverlayPageProps) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [session])
 
-  // Trigger audio cues on stage entry.
+  // Trigger audio cues on stage entry (completion chime only; look-away ting fires on exit).
   useEffect(() => {
     if (!session || !currentStage) return
     const soundKey = `${session.sessionId}:${stageIndex}:${currentStage.kind}`
     if (lastSoundStageRef.current === soundKey) return
     lastSoundStageRef.current = soundKey
 
-    if (stageIndex === 0) {
-      playSoundCue('break-start', session.soundEnabled, session.soundVolume)
-    } else if (currentStage.kind === 'complete') {
+    if (currentStage.kind === 'complete') {
       playSoundCue('break-complete', session.soundEnabled, session.soundVolume)
     }
   }, [session, stageIndex, currentStage])
@@ -141,15 +149,22 @@ export function BreakOverlayPage({ session }: BreakOverlayPageProps) {
       finished = true
       cancelAnimationFrame(rafId)
     }
-  }, [session, stageIndex, currentStage, stages.length])
+  }, [session?.sessionId, stageIndex, currentStage, stages.length, session])
+
+  function handleCycleSpeed(): void {
+    const idx = ANIMATION_SPEEDS.indexOf(localSpeed)
+    const nextSpeed = ANIMATION_SPEEDS[(idx + 1) % ANIMATION_SPEEDS.length]
+    setLocalSpeed(nextSpeed)
+    void window.eyeRescue.updateSettings({ animationSpeed: nextSpeed })
+  }
 
   if (!session || !currentStage) {
-    return <div className="h-full w-full bg-[#08100e]/95" />
+    return <div className="h-full w-full" style={{ backgroundColor: palette.overlayBg }} />
   }
 
   const trajectoryPoint: TrajectoryPoint =
     currentStage.kind === 'exercise'
-      ? evaluateTrajectory(currentStage.exerciseId, stageProgress)
+      ? evaluateTrajectory(currentStage.exerciseId, stageProgress, localSpeed)
       : { nx: 0, ny: 0, reversed: false }
 
   const ringRadius = 64
@@ -163,22 +178,27 @@ export function BreakOverlayPage({ session }: BreakOverlayPageProps) {
     <main
       className="relative flex h-full w-full select-none flex-col items-center justify-between overflow-hidden px-10 py-9 text-[#dce4e1]"
       style={{
-        background:
-          'radial-gradient(circle at 50% 42%, rgba(32, 89, 75, 0.36) 0%, rgba(13, 21, 20, 0.96) 62%, #08100E 100%)'
+        background: `radial-gradient(circle at 50% 42%, ${palette.overlayRadial} 0%, ${palette.overlayBg}f5 64%, ${palette.overlayBg} 100%)`
       }}
     >
       {/* Top Status Pill */}
       <header className="z-10 flex items-center justify-center gap-3 pt-1">
         {currentStage.kind === 'intro' && (
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#35403c] bg-[#1b2523]/95 px-5 py-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#ffb872]" aria-hidden="true" />
+          <div
+            className="inline-flex items-center gap-2 rounded-full px-5 py-2"
+            style={{ backgroundColor: palette.overlayCardBg, border: `1px solid ${palette.overlayCardBorder}` }}
+          >
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: palette.eyeWarm }} aria-hidden="true" />
             <span className="text-xs font-semibold tracking-wider text-[#dce4e1]">EYE RESCUE</span>
           </div>
         )}
 
         {currentStage.kind === 'look_away' && (
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#35403c] bg-[#1b2523]/95 px-5 py-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#87d5bf]" aria-hidden="true" />
+          <div
+            className="inline-flex items-center gap-2 rounded-full px-5 py-2"
+            style={{ backgroundColor: palette.overlayCardBg, border: `1px solid ${palette.overlayCardBorder}` }}
+          >
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: palette.eyeAccent }} aria-hidden="true" />
             <span className="text-xs font-semibold tracking-wider text-[#dce4e1]">
               BƯỚC 1 • NHÌN RA XA
             </span>
@@ -187,14 +207,20 @@ export function BreakOverlayPage({ session }: BreakOverlayPageProps) {
 
         {currentStage.kind === 'exercise' && (
           <>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#35403c] bg-[#1b2523]/95 px-5 py-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#ffb872]" aria-hidden="true" />
+            <div
+              className="inline-flex items-center gap-2 rounded-full px-5 py-2"
+              style={{ backgroundColor: palette.overlayCardBg, border: `1px solid ${palette.overlayCardBorder}` }}
+            >
+              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: palette.eyeWarm }} aria-hidden="true" />
               <span className="text-xs font-semibold tracking-wider text-[#dce4e1]">
                 {EXERCISES[currentStage.exerciseId].badgeTitle}
               </span>
             </div>
             {currentStage.total > 1 && (
-              <div className="inline-flex items-center rounded-full bg-[#20594b] px-4 py-2 font-mono-timer text-xs font-bold text-[#c1ffeb]">
+              <div
+                className="inline-flex items-center rounded-full px-4 py-2 font-mono-timer text-xs font-bold"
+                style={{ backgroundColor: `${palette.eyeIrisOuter}55`, color: palette.eyeAccent }}
+              >
                 {currentStage.index + 1} / {currentStage.total}
               </div>
             )}
@@ -202,20 +228,22 @@ export function BreakOverlayPage({ session }: BreakOverlayPageProps) {
         )}
 
         {currentStage.kind === 'complete' && (
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#2d5a4b] bg-[#16362d]/95 px-5 py-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#87d5bf]" aria-hidden="true" />
-            <span className="text-xs font-semibold tracking-wider text-[#c1ffeb]">HOÀN THÀNH</span>
+          <div
+            className="inline-flex items-center gap-2 rounded-full px-5 py-2"
+            style={{ backgroundColor: `${palette.eyeIrisOuter}45`, border: `1px solid ${palette.eyeAccent}55` }}
+          >
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: palette.eyeAccent }} aria-hidden="true" />
+            <span className="text-xs font-semibold tracking-wider text-[#e8fff7]">HOÀN THÀNH</span>
           </div>
         )}
       </header>
 
       {/* Center Stage */}
       <section className="z-10 my-auto flex w-full max-w-4xl flex-col items-center justify-center text-center">
-        {/* Stage 0: Intro Alert — Single Rotating Quote Only */}
         {currentStage.kind === 'intro' && (
           <div className="animate-er-pop-in flex flex-col items-center gap-8">
             <div className="animate-er-float">
-              <GiantEyeSVG mood="alert" width={330} height={234} />
+              <GiantEyeSVG mood="alert" themeId={themeId} width={330} height={234} />
             </div>
             <h1 className="font-headline max-w-3xl text-balance text-4xl font-extrabold leading-tight tracking-tight text-[#edf4f2]">
               {session.quote}
@@ -223,12 +251,11 @@ export function BreakOverlayPage({ session }: BreakOverlayPageProps) {
           </div>
         )}
 
-        {/* Stage 1: Look Away 20s — Clean Heading Only (No Subtitle) */}
         {currentStage.kind === 'look_away' && (
           <div className="animate-er-pop-in flex flex-col items-center gap-8">
             <div className="flex flex-wrap items-center justify-center gap-12">
               <div className="animate-er-float">
-                <GiantEyeSVG mood="relax" width={270} height={192} />
+                <GiantEyeSVG mood="relax" themeId={themeId} width={270} height={192} />
               </div>
 
               <div className="relative flex h-44 w-44 items-center justify-center">
@@ -237,8 +264,8 @@ export function BreakOverlayPage({ session }: BreakOverlayPageProps) {
                     cx="78"
                     cy="78"
                     r={ringRadius}
-                    fill="#121c1a"
-                    stroke="#283531"
+                    fill={palette.overlayCardBg}
+                    stroke={palette.overlayCardBorder}
                     strokeWidth="9"
                   />
                   <circle
@@ -246,7 +273,7 @@ export function BreakOverlayPage({ session }: BreakOverlayPageProps) {
                     cy="78"
                     r={ringRadius}
                     fill="none"
-                    stroke="#87D5BF"
+                    stroke={palette.eyeAccent}
                     strokeWidth="9"
                     strokeLinecap="round"
                     strokeDasharray={ringCircumference}
@@ -271,35 +298,60 @@ export function BreakOverlayPage({ session }: BreakOverlayPageProps) {
           </div>
         )}
 
-        {/* Stage 2: Giant Eye Trajectory Exercise */}
         {currentStage.kind === 'exercise' && (
           <div className="flex w-full flex-col items-center gap-5">
             <GiantEyeSVG
               mood="track"
+              themeId={themeId}
               pupilX={trajectoryPoint.nx}
               pupilY={trajectoryPoint.ny}
               width={260}
               height={180}
             />
 
-            <TrajectoryGuideSVG exerciseId={currentStage.exerciseId} point={trajectoryPoint} />
+            <TrajectoryGuideSVG
+              exerciseId={currentStage.exerciseId}
+              point={trajectoryPoint}
+              themeId={themeId}
+              guideMarker={session.guideMarker}
+            />
 
             <p className="font-headline max-w-2xl text-balance text-2xl font-bold leading-snug text-[#edf4f2]">
               {EXERCISES[currentStage.exerciseId].instruction}
             </p>
 
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#2f3d39] bg-[#16201e] px-4 py-1.5 font-mono-timer text-sm font-bold text-[#c9e9e0]">
-              <AlarmClock className="h-4 w-4 text-[#87d5bf]" />
-              <span data-testid="exercise-countdown">{formatSeconds(remainingSeconds)}</span>
+            <div className="flex items-center gap-2.5">
+              <div
+                className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono-timer text-sm font-bold text-[#e6f3ef]"
+                style={{ backgroundColor: palette.overlayCardBg, border: `1px solid ${palette.overlayCardBorder}` }}
+              >
+                <AlarmClock className="h-4 w-4" style={{ color: palette.eyeAccent }} />
+                <span data-testid="exercise-countdown">{formatSeconds(remainingSeconds)}</span>
+              </div>
+
+              {/* Quick animation speed pill (changes motion speed only, never timer duration) */}
+              <button
+                type="button"
+                aria-label={`Tốc độ hoạt ảnh ${localSpeed}x — bấm để đổi tốc độ`}
+                onClick={handleCycleSpeed}
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono-timer text-xs font-bold transition-opacity hover:opacity-90"
+                style={{
+                  backgroundColor: `${palette.eyeIrisOuter}45`,
+                  border: `1px solid ${palette.eyeAccent}55`,
+                  color: palette.eyeAccent
+                }}
+              >
+                <Gauge className="h-3.5 w-3.5" />
+                <span>{localSpeed}x</span>
+              </button>
             </div>
           </div>
         )}
 
-        {/* Stage 3: Happy Completion */}
         {currentStage.kind === 'complete' && (
           <div className="animate-er-pop-in flex flex-col items-center gap-6">
-            <GiantEyeSVG mood="happy" width={300} height={212} />
-            <h1 className="font-headline text-4xl font-extrabold text-[#c1ffeb]">
+            <GiantEyeSVG mood="happy" themeId={themeId} width={300} height={212} />
+            <h1 className="font-headline text-4xl font-extrabold" style={{ color: palette.eyeAccent }}>
               Mắt khỏe hơn rồi đó!
             </h1>
             <p className="text-base text-[#9fb2ac]">
@@ -317,17 +369,19 @@ export function BreakOverlayPage({ session }: BreakOverlayPageProps) {
               <button
                 type="button"
                 onClick={() => void window.eyeRescue.skipBreak('custom_stop')}
-                className="inline-flex items-center gap-2 rounded-full border border-[#35403c] bg-[#1b2523] px-7 py-3 text-sm font-semibold text-[#dce4e1] transition-colors duration-150 hover:bg-[#232f2c]"
+                className="inline-flex items-center gap-2 rounded-full px-7 py-3 text-sm font-semibold text-[#dce4e1] transition-colors duration-150 hover:bg-white/10"
+                style={{ backgroundColor: palette.overlayCardBg, border: `1px solid ${palette.overlayCardBorder}` }}
               >
-                <Square className="h-4 w-4 text-[#ffb872]" />
+                <Square className="h-4 w-4" style={{ color: palette.eyeWarm }} />
                 <span>Dừng tập</span>
               </button>
             ) : isStrictScheduled ? (
               <div
                 data-testid="strict-mode-badge"
-                className="inline-flex items-center gap-2 rounded-full border border-[#35403c] bg-[#151f1d]/90 px-5 py-2.5 text-xs font-semibold text-[#9fb2ac]"
+                className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold text-[#9fb2ac]"
+                style={{ backgroundColor: palette.overlayCardBg, border: `1px solid ${palette.overlayCardBorder}` }}
               >
-                <Lock className="h-3.5 w-3.5 text-[#ffb872]" />
+                <Lock className="h-3.5 w-3.5" style={{ color: palette.eyeWarm }} />
                 <span>Chế độ Ép nghỉ đang bật</span>
               </div>
             ) : (
@@ -335,7 +389,8 @@ export function BreakOverlayPage({ session }: BreakOverlayPageProps) {
                 <button
                   type="button"
                   onClick={() => void window.eyeRescue.snoozeTimer()}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#28413b] px-7 py-3.5 text-sm font-semibold text-[#c9e9e0] transition-colors duration-150 hover:bg-[#315049]"
+                  className="inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold text-[#e6f3ef] transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: `${palette.eyeIrisOuter}65` }}
                 >
                   <AlarmClock className="h-4 w-4" />
                   <span>Hoãn {session.snoozeMinutes} phút</span>

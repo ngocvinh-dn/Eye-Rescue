@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { AppSettings, BreakSession, TimerSnapshot } from '@shared/types'
+import type { AppSettings, BreakSession, ThemeId, TimerSnapshot } from '@shared/types'
 import { BreakOverlayPage } from './pages/BreakOverlayPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { PreBreakToastPage } from './pages/PreBreakToastPage'
@@ -19,21 +19,11 @@ export function App() {
   const [timer, setTimer] = useState<TimerSnapshot | null>(null)
   const [breakSession, setBreakSession] = useState<BreakSession | null>(null)
   const [settingsRecovered, setSettingsRecovered] = useState(false)
-  const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-  )
 
   useEffect(() => {
     const onHashChange = (): void => setRoute(getRouteFromHash())
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
-  }, [])
-
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const listener = (e: MediaQueryListEvent): void => setSystemPrefersDark(e.matches)
-    mq.addEventListener('change', listener)
-    return () => mq.removeEventListener('change', listener)
   }, [])
 
   useEffect(() => {
@@ -59,22 +49,18 @@ export function App() {
     }
   }, [])
 
-  const resolvedDark =
-    route === 'overlay' ||
-    route === 'toast' ||
-    settings?.theme === 'dark' ||
-    (settings?.theme === 'system' && systemPrefersDark)
+  const themeId: ThemeId = settings?.theme ?? 'sage'
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', resolvedDark)
-  }, [resolvedDark])
+    document.documentElement.setAttribute('data-theme', themeId)
+  }, [themeId])
 
   if (route === 'toast') {
-    return <PreBreakToastPage timer={timer} settings={settings} />
+    return <PreBreakToastPage timer={timer} settings={settings} themeId={themeId} />
   }
 
   if (route === 'overlay') {
-    return <BreakOverlayPage session={breakSession} />
+    return <BreakOverlayPage session={breakSession} themeId={themeId} />
   }
 
   return (
@@ -82,7 +68,6 @@ export function App() {
       settings={settings}
       timer={timer}
       settingsRecovered={settingsRecovered}
-      resolvedDark={resolvedDark}
       onDismissRecovered={() => setSettingsRecovered(false)}
       onSettingsChange={setSettings}
       onTimerChange={setTimer}

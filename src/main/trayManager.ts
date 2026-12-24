@@ -21,6 +21,8 @@ function formatStatusLabel(snapshot: TimerSnapshot): string {
   switch (snapshot.phase) {
     case 'running':
       return `Còn ${formatClock(snapshot.remainingSeconds)} đến giờ nghỉ`
+    case 'prompt_waiting':
+      return 'Đến giờ nghỉ mắt — đang chờ bạn bắt đầu'
     case 'pre_break':
       return `Sắp nghỉ mắt sau ${snapshot.preBreakSecondsLeft ?? 0}s`
     case 'break_active':
