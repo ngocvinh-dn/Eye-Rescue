@@ -154,23 +154,23 @@ function showPreBreakToast(): void {
   }
 
   const workArea = screen.getPrimaryDisplay().workArea
-  const width = 396
-  const height = 228
-  const margin = 18
+  const width = 408
+  const height = 316
+  const marginRight = 24
+  const marginBottom = 56
 
   const win = new BrowserWindow({
     width,
     height,
-    x: workArea.x + workArea.width - width - margin,
-    y: workArea.y + workArea.height - height - margin,
+    x: workArea.x + workArea.width - width - marginRight,
+    y: Math.max(workArea.y + 16, workArea.y + workArea.height - height - marginBottom),
     frame: false,
     transparent: true,
     resizable: false,
-    movable: false,
+    movable: true,
     minimizable: false,
     maximizable: false,
     skipTaskbar: true,
-    focusable: false,
     alwaysOnTop: true,
     show: false,
     webPreferences: baseWebPreferences()
