@@ -1,0 +1,60 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import { IPC_CHANNELS } from '@shared/constants'
+import type {
+  AppSettings,
+  BreakSession,
+  ExerciseId,
+  EyeRescueApi,
+  SkipReason,
+  TimerSnapshot
+} from '@shared/types'
+
+const api: EyeRescueApi = {
+  getState: () => ipcRenderer.invoke(IPC_CHANNELS.GET_STATE),
+  updateSettings: (patch: Partial<AppSettings>) =>
+    ipcRenderer.invoke(IPC_CHANNELS.UPDATE_SETTINGS, patch),
+  resetSettings: () => ipcRenderer.invoke(IPC_CHANNELS.RESET_SETTINGS),
+  pauseTimer: () => ipcRenderer.invoke(IPC_CHANNELS.TIMER_PAUSE),
+  resumeTimer: () => ipcRenderer.invoke(IPC_CHANNELS.TIMER_RESUME),
+  snoozeTimer: (minutes?: number) =>
+    ipcRenderer.invoke(IPC_CHANNELS.TIMER_SNOOZE, minutes === undefined ? undefined : { minutes }),
+  startBreakNow: () => ipcRenderer.invoke(IPC_CHANNELS.TIMER_START_BREAK_NOW),
+  startCustomExercises: (exercises: ExerciseId[]) =>
+    ipcRenderer.invoke(IPC_CHANNELS.TIMER_START_CUSTOM_EXERCISES, { exercises }),
+  skipBreak: (reason: SkipReason) => ipcRenderer.invoke(IPC_CHANNELS.BREAK_SKIP, { reason }),
+  completeBreak: (sessionId: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.BREAK_COMPLETE, { sessionId }),
+  minimizeToTray: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW_MINIMIZE_TO_TRAY),
+
+  onTimerTick: (listener: (snapshot: TimerSnapshot) => void) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, snapshot: TimerSnapshot): void => {
+      listener(snapshot)
+    }
+    ipcRenderer.on(IPC_CHANNELS.EVENT_TIMER_TICK, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.EVENT_TIMER_TICK, wrapped)
+    }
+  },
+
+  onSettingsChanged: (listener: (settings: AppSettings) => void) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, settings: AppSettings): void => {
+      listener(settings)
+    }
+    ipcRenderer.on(IPC_CHANNELS.EVENT_SETTINGS_CHANGED, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.EVENT_SETTINGS_CHANGED, wrapped)
+    }
+  },
+
+  onBreakSessionChanged: (listener: (session: BreakSession | null) => void) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, session: BreakSession | null): void => {
+      listener(session)
+    }
+    ipcRenderer.on(IPC_CHANNELS.EVENT_BREAK_SESSION_CHANGED, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.EVENT_BREAK_SESSION_CHANGED, wrapped)
+    }
+  }
+}
+
+contextBridge.exposeInMainWorld('eyeRescue', api)
