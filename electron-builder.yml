@@ -1,0 +1,25 @@
+appId: com.eyerescue.app
+productName: Eye Rescue
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**/*
+  - package.json
+win:
+  target:
+    - target: portable
+      arch:
+        - x64
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+portable:
+  artifactName: Eye-Rescue-${version}-portable.exe
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  artifactName: Eye-Rescue-${version}-setup.exe
+  shortcutName: Eye Rescue
+asar: true

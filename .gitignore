@@ -1,0 +1,11 @@
+node_modules/
+out/
+dist/
+playwright-report/
+test-results/
+.env
+.env.*
+*.log
+*.tmp
+*.tsbuildinfo
+settings.corrupt-*.json
