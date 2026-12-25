@@ -1,6 +1,6 @@
 # Eye Rescue
 
-> Ứng dụng desktop Windows chạy ngầm ở System Tray nhắc nghỉ mắt định kỳ 20-20-20, bật khung thông báo gọn kiểu chat ở góc phải kèm **nhạc báo nghỉ tự chọn (cắt 30s)** và **con mắt khổng lồ** hướng dẫn **6 bài tập mắt theo quỹ đạo** mượt 60fps. **100% offline, không đăng nhập, hoàn toàn miễn phí.**
+> Ứng dụng desktop Windows chạy ngầm ở System Tray nhắc nghỉ mắt định kỳ 20-20-20, bật khung thông báo gọn bo góc ở góc phải kèm **nhạc báo nghỉ tự chọn (cắt 30s)** và **con mắt khổng lồ** hướng dẫn **6 bài tập mắt theo quỹ đạo** mượt 60fps. **100% offline, không đăng nhập, hoàn toàn miễn phí.**
 
 ---
 
@@ -22,8 +22,8 @@ Vì ứng dụng cá nhân chưa mua chứng chỉ ký số trả phí (EV Code 
 
 ## Tính năng nổi bật (v1.1.1)
 
-- **Khung thông báo góc dưới phải kiểu widget CSKH:**
-  - Hết giờ làm việc, một khung chat mini gọn gàng trượt lên ở góc dưới phải *(không cướp con trỏ gõ phím)* với avatar con mắt linh vật, 1 trong 8 câu nhắc “bựa bựa” xoay vòng, nút tắt nhạc nhanh và các nút **`Bắt đầu`**, **`Hoãn 5p`**, **`Bỏ qua`**.
+- **Khung thông báo góc dưới phải gọn nhẹ, kéo thả được:**
+  - Hết giờ làm việc, một khung thông báo bo góc tinh gọn *(không cướp con trỏ gõ phím, hiển thị cao hơn thanh taskbar, trong suốt không viền xám và kéo thả vị trí tự do)* hiện lên với 1 trong 8 câu nhắc “bựa bựa” xoay vòng, nút tắt nhạc nhanh và các nút **`Bắt đầu`**, **`Hoãn 5p`**, **`Bỏ qua`**.
   - Bấm **`Bắt đầu`** mới mở màn hình nghỉ mắt và đi thẳng vào **Bước 1 (Nhìn ra xa 20s)** → **Bước 2 (Tập các bài đã chọn)** → **Hoàn thành**.
   - Khi bật **Chế độ Ép nghỉ (Strict Mode)**: khung góc phải đếm ngược 10s rồi tự bung ép nghỉ *(thoát khẩn cấp bất cứ lúc nào: `Ctrl + Shift + Alt + E`)*.
 - **Nhạc báo nghỉ tùy chỉnh & Trình cắt nhạc 30s (100% offline):**

@@ -242,7 +242,9 @@ export function BreakOverlayPage({ session, themeId }: BreakOverlayPageProps) {
       <section className="z-10 my-auto flex w-full max-w-4xl flex-col items-center justify-center text-center">
         {currentStage.kind === 'intro' && (
           <div className="animate-er-pop-in flex flex-col items-center gap-8">
-            <GiantEyeSVG mood="alert" themeId={themeId} width={330} height={234} />
+            <div className="animate-er-float">
+              <GiantEyeSVG mood="alert" themeId={themeId} width={330} height={234} />
+            </div>
             <h1 className="font-headline max-w-3xl text-balance text-4xl font-extrabold leading-tight tracking-tight text-[#edf4f2]">
               {session.quote}
             </h1>
@@ -252,7 +254,9 @@ export function BreakOverlayPage({ session, themeId }: BreakOverlayPageProps) {
         {currentStage.kind === 'look_away' && (
           <div className="animate-er-pop-in flex flex-col items-center gap-8">
             <div className="flex flex-wrap items-center justify-center gap-12">
-              <GiantEyeSVG mood="relax" themeId={themeId} width={270} height={192} />
+              <div className="animate-er-float">
+                <GiantEyeSVG mood="relax" themeId={themeId} width={270} height={192} />
+              </div>
 
               <div className="relative flex h-44 w-44 items-center justify-center">
                 <svg className="h-44 w-44 -rotate-90" viewBox="0 0 156 156" aria-hidden="true">

@@ -155,7 +155,7 @@ function showPreBreakToast(): void {
 
   const workArea = screen.getPrimaryDisplay().workArea
   const width = 392
-  const height = 296
+  const height = 196
   const marginRight = 24
   const marginBottom = 56
 

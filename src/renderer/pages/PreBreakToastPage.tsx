@@ -3,7 +3,6 @@ import { AlarmClock, Play, Volume2, VolumeX, X } from 'lucide-react'
 import { MAX_CUSTOM_SOUND_SECONDS } from '@shared/constants'
 import { THEMES } from '@shared/themes'
 import type { AppSettings, ThemeId, TimerSnapshot } from '@shared/types'
-import { GiantEyeSVG } from '../components/GiantEyeSVG'
 import { playSoundCue } from '../utils/audioSynth'
 
 interface PreBreakToastPageProps {
@@ -178,10 +177,9 @@ export function PreBreakToastPage({ timer, settings, themeId }: PreBreakToastPag
           </div>
         </header>
 
-        {/* Centerpiece: Compact Iconic Intro Eye (Static) + Single Playful Quote */}
-        <section className="my-auto flex flex-col items-center justify-center gap-2.5 px-1">
-          <GiantEyeSVG mood="alert" themeId={themeId} width={144} height={102} />
-          <h1 className="font-headline max-w-[340px] text-balance text-base font-extrabold leading-snug text-[#edf4f2]">
+        {/* Centerpiece: Clean Playful Quote Only (no eye / no idle animation in corner card) */}
+        <section className="my-auto flex flex-col items-center justify-center px-2 py-2">
+          <h1 className="font-headline max-w-[344px] text-balance text-lg font-extrabold leading-snug text-[#edf4f2]">
             {quote}
           </h1>
         </section>
