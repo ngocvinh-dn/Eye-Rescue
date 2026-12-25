@@ -57,14 +57,15 @@ async function waitForHashWindow(app: ElectronApplication, hash: 'overlay' | 'to
   return page
 }
 
-test.describe('Eye Rescue v1.1.0 E2E', () => {
-  test('dashboard loads, controls timer, and persists one of the 5 color themes across restart', async () => {
+test.describe('Eye Rescue v1.1.2 E2E', () => {
+  test('dashboard loads with default 1.5x speed, controls timer, and persists one of the 5 color themes across restart', async () => {
     const userDataDir = mkdtempSync(join(tmpdir(), 'eye-rescue-persist-'))
     try {
       const first = await launchEyeRescue(userDataDir)
       try {
         await expect(first.dashboard.getByRole('heading', { name: 'Eye Rescue' })).toBeVisible()
         await expect(first.dashboard.getByRole('button', { name: 'Nghỉ ngay' })).toBeVisible()
+        await expect(first.dashboard.getByText('1.5x')).toBeVisible()
 
         // Pause & resume timer
         await first.dashboard.getByRole('button', { name: 'Tạm dừng' }).click()
@@ -141,13 +142,31 @@ test.describe('Eye Rescue v1.1.0 E2E', () => {
       await expect(toast.getByRole('button', { name: 'Bắt đầu' })).toBeVisible()
       await expect(toast.getByRole('button', { name: 'Bỏ qua' })).toBeVisible()
 
-      // Verify one of the 8 verbatim quotes appears inside the chat widget
+      // Verify one of the 8 verbatim quotes appears inside the notification card
       const toastText = (await toast.locator('body').textContent()) ?? ''
       expect(BREAK_QUOTES.some((q) => toastText.includes(q))).toBe(true)
 
-      // Dismiss with "Bỏ qua"
+      // Open top-left Quick Settings inside corner card, tweak settings, and jump to full Dashboard
+      await toast.getByRole('button', { name: 'Cài đặt nhanh' }).click()
+      await expect(toast.getByText('CÀI ĐẶT NHANH')).toBeVisible()
+      await toast.getByRole('button', { name: 'Đặt chu kỳ 30 phút' }).click()
+      await toast.getByRole('button', { name: 'Đặt tốc độ 2x' }).click()
+      await toast.getByRole('button', { name: 'Chọn nhanh theme Warm Apricot' }).click()
+
+      await expect(instance.dashboard.getByTestId('active-theme-name')).toHaveText('Warm Apricot')
+      await expect(instance.dashboard.getByText('2x')).toBeVisible()
+
+      await toast.getByRole('button', { name: 'Mở cài đặt đầy đủ' }).click()
+      await expect(instance.dashboard.getByRole('heading', { name: 'Tùy chỉnh bộ đếm' })).toBeVisible()
+
+      // Return to compact notification view and dismiss with "Bỏ qua"
+      await toast.getByRole('button', { name: 'Quay lại thông báo' }).click()
       await toast.getByRole('button', { name: 'Bỏ qua' }).click()
       await expect.poll(() => toast.isClosed(), { timeout: 5_000 }).toBe(true)
+
+      // Switch back to Overview, verify 30-minute work cycle took effect, and trigger toast again
+      await instance.dashboard.getByRole('button', { name: 'Tổng quan & Tập sâu' }).click()
+      await expect(instance.dashboard.getByText('Chu kỳ 30 phút')).toBeVisible()
 
       // Trigger again and click "Bắt đầu" -> goes straight into Bước 1 Look Away 20s
       await instance.dashboard.getByRole('button', { name: 'Thử thông báo góc phải' }).click()

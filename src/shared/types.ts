@@ -8,6 +8,8 @@ export type ExerciseId =
 
 export type ThemeId = 'sage' | 'pine' | 'sunset' | 'lavender' | 'ocean'
 
+export type DashboardTabId = 'overview' | 'timer' | 'background'
+
 export type AnimationSpeed = 0.5 | 0.75 | 1 | 1.5 | 2
 
 export type TimerPhase =
@@ -165,6 +167,8 @@ export interface EyeRescueApi {
   skipBreak: (reason: SkipReason) => Promise<IpcResult<TimerSnapshot>>
   completeBreak: (sessionId: string) => Promise<IpcResult<TimerSnapshot>>
   minimizeToTray: () => Promise<IpcResult<void>>
+  openDashboard: (tab?: DashboardTabId) => Promise<IpcResult<void>>
+  setToastExpanded: (expanded: boolean) => Promise<IpcResult<void>>
   uninstallApp: () => Promise<IpcResult<UninstallResult>>
   pickAudioFile: () => Promise<IpcResult<PickedAudioFile | null>>
   saveTrimmedSound: (input: SaveTrimmedSoundInput) => Promise<IpcResult<AppSettings>>
@@ -173,4 +177,5 @@ export interface EyeRescueApi {
   onTimerTick: (listener: (snapshot: TimerSnapshot) => void) => () => void
   onSettingsChanged: (listener: (settings: AppSettings) => void) => () => void
   onBreakSessionChanged: (listener: (session: BreakSession | null) => void) => () => void
+  onNavigateTab: (listener: (tab: DashboardTabId) => void) => () => void
 }

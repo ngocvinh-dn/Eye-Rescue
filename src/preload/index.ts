@@ -3,6 +3,7 @@ import { IPC_CHANNELS } from '@shared/constants'
 import type {
   AppSettings,
   BreakSession,
+  DashboardTabId,
   ExerciseId,
   EyeRescueApi,
   SaveTrimmedSoundInput,
@@ -29,6 +30,10 @@ const api: EyeRescueApi = {
   completeBreak: (sessionId: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.BREAK_COMPLETE, { sessionId }),
   minimizeToTray: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW_MINIMIZE_TO_TRAY),
+  openDashboard: (tab?: DashboardTabId) =>
+    ipcRenderer.invoke(IPC_CHANNELS.WINDOW_OPEN_DASHBOARD, tab === undefined ? undefined : { tab }),
+  setToastExpanded: (expanded: boolean) =>
+    ipcRenderer.invoke(IPC_CHANNELS.TOAST_SET_EXPANDED, { expanded }),
   uninstallApp: () => ipcRenderer.invoke(IPC_CHANNELS.APP_UNINSTALL),
   pickAudioFile: () => ipcRenderer.invoke(IPC_CHANNELS.SOUND_PICK_FILE),
   saveTrimmedSound: (input: SaveTrimmedSoundInput) =>
@@ -65,6 +70,16 @@ const api: EyeRescueApi = {
     ipcRenderer.on(IPC_CHANNELS.EVENT_BREAK_SESSION_CHANGED, wrapped)
     return () => {
       ipcRenderer.removeListener(IPC_CHANNELS.EVENT_BREAK_SESSION_CHANGED, wrapped)
+    }
+  },
+
+  onNavigateTab: (listener: (tab: DashboardTabId) => void) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, tab: DashboardTabId): void => {
+      listener(tab)
+    }
+    ipcRenderer.on(IPC_CHANNELS.EVENT_NAVIGATE_TAB, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.EVENT_NAVIGATE_TAB, wrapped)
     }
   }
 }

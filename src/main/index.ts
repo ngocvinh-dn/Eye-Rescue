@@ -9,7 +9,7 @@ import {
 } from 'electron'
 import { join } from 'path'
 import { EMERGENCY_EXIT_ACCELERATOR, IPC_CHANNELS } from '@shared/constants'
-import type { AppSettings, BreakSession, TimerSnapshot } from '@shared/types'
+import type { AppSettings, BreakSession, DashboardTabId, TimerSnapshot } from '@shared/types'
 import { registerIpcHandlers } from './ipcHandlers'
 import {
   isWindowsFullscreenAppActive,
@@ -133,9 +133,21 @@ function createDashboardWindow(startHidden: boolean): BrowserWindow {
   return win
 }
 
-function showDashboard(): void {
+const TOAST_WIDTH = 392
+const TOAST_COMPACT_HEIGHT = 196
+const TOAST_EXPANDED_HEIGHT = 326
+
+function showDashboard(tab?: DashboardTabId): void {
   if (!dashboardWindow || dashboardWindow.isDestroyed()) {
-    dashboardWindow = createDashboardWindow(false)
+    const win = createDashboardWindow(false)
+    dashboardWindow = win
+    if (tab) {
+      win.webContents.once('did-finish-load', () => {
+        if (!win.isDestroyed()) {
+          win.webContents.send(IPC_CHANNELS.EVENT_NAVIGATE_TAB, tab)
+        }
+      })
+    }
     return
   }
   if (dashboardWindow.isMinimized()) {
@@ -143,6 +155,29 @@ function showDashboard(): void {
   }
   dashboardWindow.show()
   dashboardWindow.focus()
+  if (tab) {
+    dashboardWindow.webContents.send(IPC_CHANNELS.EVENT_NAVIGATE_TAB, tab)
+  }
+}
+
+function setToastExpanded(expanded: boolean): void {
+  if (!toastWindow || toastWindow.isDestroyed()) return
+  const targetHeight = expanded ? TOAST_EXPANDED_HEIGHT : TOAST_COMPACT_HEIGHT
+  const bounds = toastWindow.getBounds()
+  if (bounds.height === targetHeight && bounds.width === TOAST_WIDTH) return
+
+  const workArea = screen.getDisplayMatching(bounds).workArea
+  const bottomAnchor = bounds.y + bounds.height
+  const nextY = Math.max(workArea.y + 16, bottomAnchor - targetHeight)
+
+  toastWindow.setResizable(true)
+  toastWindow.setBounds({
+    x: bounds.x,
+    y: nextY,
+    width: TOAST_WIDTH,
+    height: targetHeight
+  })
+  toastWindow.setResizable(false)
 }
 
 function showPreBreakToast(): void {
@@ -154,8 +189,8 @@ function showPreBreakToast(): void {
   }
 
   const workArea = screen.getPrimaryDisplay().workArea
-  const width = 392
-  const height = 196
+  const width = TOAST_WIDTH
+  const height = TOAST_COMPACT_HEIGHT
   const marginRight = 24
   const marginBottom = 56
 
@@ -407,6 +442,12 @@ if (hasSingleInstanceLock) {
         if (dashboardWindow && !dashboardWindow.isDestroyed()) {
           dashboardWindow.hide()
         }
+      },
+      onOpenDashboard: (tab) => {
+        showDashboard(tab)
+      },
+      onSetToastExpanded: (expanded) => {
+        setToastExpanded(expanded)
       },
       onUninstallApp: () => {
         soundStore.removeAllSounds()

@@ -152,6 +152,19 @@ export const soundIdInputSchema = z
   })
   .strict()
 
+export const openDashboardInputSchema = z
+  .object({
+    tab: z.enum(['overview', 'timer', 'background']).optional()
+  })
+  .strict()
+  .optional()
+
+export const setToastExpandedInputSchema = z
+  .object({
+    expanded: z.boolean()
+  })
+  .strict()
+
 function mapLegacyTheme(rawTheme: unknown): ThemeId {
   if (rawTheme === 'dark') return 'pine'
   if (
@@ -181,7 +194,7 @@ export function migrateRawSettings(raw: unknown): unknown {
       ...record,
       schemaVersion: 2,
       theme: mapLegacyTheme(record.theme),
-      animationSpeed: 1,
+      animationSpeed: DEFAULT_SETTINGS.animationSpeed,
       guideMarker: 'dot',
       customSounds: [],
       selectedSoundIds: [],

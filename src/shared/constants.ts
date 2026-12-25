@@ -127,7 +127,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   exerciseEnabled: true,
   exerciseSeconds: 20,
   enabledExercises: ['circle', 'figure8'],
-  animationSpeed: 1,
+  animationSpeed: 1.5,
   guideMarker: 'dot',
   lastExerciseIndex: -1,
   lastQuoteIndex: -1,
@@ -166,6 +166,8 @@ export const IPC_CHANNELS = {
   BREAK_SKIP: 'break:skip',
   BREAK_COMPLETE: 'break:complete',
   WINDOW_MINIMIZE_TO_TRAY: 'window:minimize-to-tray',
+  WINDOW_OPEN_DASHBOARD: 'window:open-dashboard',
+  TOAST_SET_EXPANDED: 'toast:set-expanded',
   APP_UNINSTALL: 'app:uninstall',
   SOUND_PICK_FILE: 'sound:pick-file',
   SOUND_SAVE_TRIMMED: 'sound:save-trimmed',
@@ -173,5 +175,6 @@ export const IPC_CHANNELS = {
   SOUND_READ_DATA_URL: 'sound:read-data-url',
   EVENT_TIMER_TICK: 'state:timer-tick',
   EVENT_SETTINGS_CHANGED: 'state:settings-changed',
-  EVENT_BREAK_SESSION_CHANGED: 'state:break-session-changed'
+  EVENT_BREAK_SESSION_CHANGED: 'state:break-session-changed',
+  EVENT_NAVIGATE_TAB: 'window:navigate-tab'
 } as const

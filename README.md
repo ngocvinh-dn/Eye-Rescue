@@ -4,12 +4,12 @@
 
 ---
 
-## Tải về cho Windows (v1.1.1)
+## Tải về cho Windows (v1.1.2)
 
 | Phiên bản | Dung lượng | Khuyên dùng khi | Tải trực tiếp |
 | --- | --- | --- | --- |
-| **Bản cài đặt (Windows Setup)** | ~123 MB | Muốn cài cố định, có Shortcut Desktop/Start Menu & gỡ cài đặt 1 chạm | [**Tải Eye-Rescue-1.1.1-setup.exe**](https://github.com/ngocvinh-dn/Eye-Rescue/releases/download/v1.1.1/Eye-Rescue-1.1.1-setup.exe) |
-| **Bản chạy ngay (Portable)** | ~111 MB | Muốn tải về mở chạy liền, không cần cài đặt | [**Tải Eye-Rescue-1.1.1-portable.exe**](https://github.com/ngocvinh-dn/Eye-Rescue/releases/download/v1.1.1/Eye-Rescue-1.1.1-portable.exe) |
+| **Bản cài đặt (Windows Setup)** | ~123 MB | Muốn cài cố định, có Shortcut Desktop/Start Menu & gỡ cài đặt 1 chạm | [**Tải Eye-Rescue-1.1.2-setup.exe**](https://github.com/ngocvinh-dn/Eye-Rescue/releases/download/v1.1.2/Eye-Rescue-1.1.2-setup.exe) |
+| **Bản chạy ngay (Portable)** | ~111 MB | Muốn tải về mở chạy liền, không cần cài đặt | [**Tải Eye-Rescue-1.1.2-portable.exe**](https://github.com/ngocvinh-dn/Eye-Rescue/releases/download/v1.1.2/Eye-Rescue-1.1.2-portable.exe) |
 
 Xem toàn bộ các phiên bản tại trang [**Releases**](https://github.com/ngocvinh-dn/Eye-Rescue/releases).
 
@@ -20,10 +20,10 @@ Vì ứng dụng cá nhân chưa mua chứng chỉ ký số trả phí (EV Code 
 
 ---
 
-## Tính năng nổi bật (v1.1.1)
+## Tính năng nổi bật (v1.1.2)
 
-- **Khung thông báo góc dưới phải gọn nhẹ, kéo thả được:**
-  - Hết giờ làm việc, một khung thông báo bo góc tinh gọn *(không cướp con trỏ gõ phím, hiển thị cao hơn thanh taskbar, trong suốt không viền xám và kéo thả vị trí tự do)* hiện lên với 1 trong 8 câu nhắc “bựa bựa” xoay vòng, nút tắt nhạc nhanh và các nút **`Bắt đầu`**, **`Hoãn 5p`**, **`Bỏ qua`**.
+- **Khung thông báo góc dưới phải gọn nhẹ, kéo thả & cài đặt nhanh tại chỗ:**
+  - Hết giờ làm việc, một khung thông báo bo góc tinh gọn *(không cướp con trỏ gõ phím, hiển thị cao hơn thanh taskbar, nền dịu đồng đều không viền xám và kéo thả vị trí tự do)* hiện lên với 1 trong 8 câu nhắc “bựa bựa” xoay vòng, nút **Cài đặt nhanh (⚙️)** góc trên trái (chỉnh ngay chu kỳ nghỉ, tốc độ tập, âm báo, ép nghỉ, 5 theme hoặc nhảy thẳng sang Dashboard), nút tắt nhạc nhanh và các nút **`Bắt đầu`**, **`Hoãn 5p`**, **`Bỏ qua`**.
   - Bấm **`Bắt đầu`** mới mở màn hình nghỉ mắt và đi thẳng vào **Bước 1 (Nhìn ra xa 20s)** → **Bước 2 (Tập các bài đã chọn)** → **Hoàn thành**.
   - Khi bật **Chế độ Ép nghỉ (Strict Mode)**: khung góc phải đếm ngược 10s rồi tự bung ép nghỉ *(thoát khẩn cấp bất cứ lúc nào: `Ctrl + Shift + Alt + E`)*.
 - **Nhạc báo nghỉ tùy chỉnh & Trình cắt nhạc 30s (100% offline):**
@@ -31,7 +31,7 @@ Vì ứng dụng cá nhân chưa mua chứng chỉ ký số trả phí (EV Code 
   - Chọn **1 bài** để phát cố định hoặc tick **nhiều bài** để hệ thống chọn **random** không lặp liền nhau. Nhạc tự dừng ngay khi bạn bấm `Bắt đầu` / `Hoãn` / `Bỏ qua` hoặc tối đa 30s.
 - **Tập trọn bộ tất cả bài tập đã chọn + Chỉnh tốc độ hoạt ảnh `0.5x → 2x`:**
   - Chạy lần lượt **toàn bộ các bài đã tick** trong bộ 6 quỹ đạo (*Xoay tròn, Liếc ngang, Liếc dọc, Số 8 ngang ∞, Ziczac, Xoắn ốc*), có thêm mục **Tập đủ 6 bài** bất cứ lúc nào.
-  - Chỉnh **tốc độ hoạt ảnh** (`0.5x | 0.75x | 1x | 1.5x | 2x`) độc lập với thời gian bài tập — chỉnh được cả trong Settings lẫn đổi nhanh ngay trên màn hình tập mắt.
+  - Chỉnh **tốc độ hoạt ảnh** (`0.5x | 0.75x | 1x | 1.5x | 2x`, mặc định **`1.5x`**) độc lập với thời gian bài tập — chỉnh được cả trong Settings, bảng Cài đặt nhanh lẫn đổi nhanh ngay trên màn hình tập mắt.
 - **5 Bảng màu dịu mắt:** *Sage Mist*, *Midnight Pine*, *Warm Apricot* (lọc ánh sáng xanh), *Twilight Lavender*, và *Nordic Ocean* — đồng bộ toàn bộ giao diện, khung góc phải, màu mống mắt và đường quỹ đạo.
 - **Chấm hướng dẫn biến hóa thành icon Facebook (`run.vn`):**
   - Đổi chấm sáng trên đường quỹ đạo thành 23 icon kiểu Facebook có sẵn hoặc dán trực tiếp bất kỳ 1 icon nào copy từ `run.vn` ngay ngoài Dashboard UI (giữ kích thước gọn gàng tương đương chấm mặc định).

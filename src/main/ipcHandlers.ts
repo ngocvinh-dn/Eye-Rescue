@@ -3,12 +3,14 @@ import { IPC_CHANNELS } from '@shared/constants'
 import {
   breakCompleteInputSchema,
   breakSkipInputSchema,
+  openDashboardInputSchema,
   saveTrimmedSoundInputSchema,
+  setToastExpandedInputSchema,
   snoozeInputSchema,
   soundIdInputSchema,
   startCustomExercisesSchema
 } from '@shared/schema'
-import type { AppStatePayload, IpcResult, UninstallResult } from '@shared/types'
+import type { AppStatePayload, DashboardTabId, IpcResult, UninstallResult } from '@shared/types'
 import type { SettingsStore } from './settingsStore'
 import type { SoundStore } from './soundStore'
 import type { TimerEngine } from './timerEngine'
@@ -21,6 +23,8 @@ export interface IpcHandlerDeps {
   getDashboardWindow: () => BrowserWindow | null
   onSettingsUpdated: () => void
   onMinimizeToTray: () => void
+  onOpenDashboard: (tab?: DashboardTabId) => void
+  onSetToastExpanded: (expanded: boolean) => void
   onUninstallApp: () => IpcResult<UninstallResult>
 }
 
@@ -80,6 +84,8 @@ export function registerIpcHandlers(deps: IpcHandlerDeps): void {
     getDashboardWindow,
     onSettingsUpdated,
     onMinimizeToTray,
+    onOpenDashboard,
+    onSetToastExpanded,
     onUninstallApp
   } = deps
 
@@ -155,6 +161,24 @@ export function registerIpcHandlers(deps: IpcHandlerDeps): void {
 
   handleSecure(IPC_CHANNELS.WINDOW_MINIMIZE_TO_TRAY, (): IpcResult<void> => {
     onMinimizeToTray()
+    return { ok: true, data: undefined }
+  })
+
+  handleSecure(IPC_CHANNELS.WINDOW_OPEN_DASHBOARD, (_event, rawInput: unknown): IpcResult<void> => {
+    const parsed = openDashboardInputSchema.safeParse(rawInput)
+    if (!parsed.success) {
+      return validationError('Tab giao diện không hợp lệ')
+    }
+    onOpenDashboard(parsed.data?.tab)
+    return { ok: true, data: undefined }
+  })
+
+  handleSecure(IPC_CHANNELS.TOAST_SET_EXPANDED, (_event, rawInput: unknown): IpcResult<void> => {
+    const parsed = setToastExpandedInputSchema.safeParse(rawInput)
+    if (!parsed.success) {
+      return validationError('Trạng thái mở rộng khung thông báo không hợp lệ')
+    }
+    onSetToastExpanded(parsed.data.expanded)
     return { ok: true, data: undefined }
   })
 

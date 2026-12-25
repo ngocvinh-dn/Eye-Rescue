@@ -32,6 +32,7 @@ import { THEME_ORDER, THEMES } from '@shared/themes'
 import type {
   AnimationSpeed,
   AppSettings,
+  DashboardTabId,
   ExerciseId,
   PickedAudioFile,
   ThemeId,
@@ -42,7 +43,7 @@ import { ExerciseMiniIcon } from '../components/ExerciseMiniIcon'
 import { ToggleSwitch } from '../components/ToggleSwitch'
 import { playSoundCue } from '../utils/audioSynth'
 
-type TabId = 'overview' | 'timer' | 'background'
+type TabId = DashboardTabId
 
 interface DashboardPageProps {
   settings: AppSettings | null
@@ -112,7 +113,13 @@ export function DashboardPage({
   }
 
   useEffect(() => {
-    return () => stopPreviewAudio()
+    const offNavigate = window.eyeRescue.onNavigateTab((tab) => {
+      setActiveTab(tab)
+    })
+    return () => {
+      offNavigate()
+      stopPreviewAudio()
+    }
   }, [])
 
   const orderedSelectedDeep = useMemo(
@@ -357,7 +364,7 @@ export function DashboardPage({
             <div>
               <h1 className="font-headline text-lg font-extrabold leading-tight">Eye Rescue</h1>
               <p className="text-xs font-medium text-[var(--er-on-surface-variant)]">
-                v1.1.1 • Offline Tray
+                v1.1.2 • Offline Tray
               </p>
             </div>
           </div>

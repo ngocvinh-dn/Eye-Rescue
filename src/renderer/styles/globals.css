@@ -54,19 +54,19 @@
   --er-outline-variant: #303d39;
 }
 
-/* Theme 3: Warm Apricot (Blue-Light-Filtered Paper Cream) */
+/* Theme 3: Warm Apricot (Muted Clay Terracotta on Paper Cream) */
 [data-theme='sunset'] {
-  --er-primary: #b8532a;
+  --er-primary: #8c4a32;
   --er-on-primary: #ffffff;
-  --er-secondary-container: #f4decb;
-  --er-on-secondary-container: #4f2210;
-  --er-tertiary-container: #f9e6be;
-  --er-on-tertiary-container: #573700;
+  --er-secondary-container: #efe0d4;
+  --er-on-secondary-container: #4a2619;
+  --er-tertiary-container: #f4e4c9;
+  --er-on-tertiary-container: #503414;
   --er-error: #b42318;
   --er-error-container: #fee4e2;
   --er-on-error-container: #7a271a;
   --er-success: #2a7f56;
-  --er-warning: #c87918;
+  --er-warning: #b36e24;
   --er-surface: #fbf6ee;
   --er-surface-low: #f4ecdf;
   --er-surface-container: #ede1d0;

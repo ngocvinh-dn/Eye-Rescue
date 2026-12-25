@@ -3,6 +3,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from '@shared/constants'
+import { THEME_ORDER, THEMES } from '@shared/themes'
 import { SettingsStore } from '@main/settingsStore'
 
 describe('SettingsStore (v2 & migration)', () => {
@@ -29,8 +30,31 @@ describe('SettingsStore (v2 & migration)', () => {
     expect(loaded.settings.schemaVersion).toBe(2)
     expect(loaded.settings.enabledExercises).toEqual(['circle', 'figure8'])
     expect(loaded.settings.theme).toBe('sage')
-    expect(loaded.settings.animationSpeed).toBe(1)
+    expect(loaded.settings.animationSpeed).toBe(1.5)
     expect(loaded.settings.guideMarker).toBe('dot')
+  })
+
+  it('preserves existing v2 animationSpeed (e.g. 1x) without overwriting user preference', () => {
+    const { filePath, store } = makeTempStore()
+    writeFileSync(
+      filePath,
+      JSON.stringify({ ...DEFAULT_SETTINGS, animationSpeed: 1, theme: 'sunset' }),
+      'utf-8'
+    )
+
+    const loaded = store.load()
+    expect(loaded.recovered).toBe(false)
+    expect(loaded.settings.animationSpeed).toBe(1)
+    expect(loaded.settings.theme).toBe('sunset')
+  })
+
+  it('defines deeper #8C4A32 Warm Apricot accent and balanced toast surfaces for all 5 themes', () => {
+    expect(THEMES.sunset.previewSwatches[1]).toBe('#8C4A32')
+    for (const id of THEME_ORDER) {
+      expect(THEMES[id].toastBg).toContain('0.96')
+      expect(THEMES[id].toastGlow).toBeTruthy()
+      expect(THEMES[id].toastBorder).toBeTruthy()
+    }
   })
 
   it('persists valid partial updates including 5 themes, speed, and run.vn emoji marker', () => {
@@ -87,7 +111,7 @@ describe('SettingsStore (v2 & migration)', () => {
     expect(loaded.settings.schemaVersion).toBe(2)
     expect(loaded.settings.workIntervalMinutes).toBe(25)
     expect(loaded.settings.theme).toBe('pine')
-    expect(loaded.settings.animationSpeed).toBe(1)
+    expect(loaded.settings.animationSpeed).toBe(1.5)
     expect(loaded.settings.guideMarker).toBe('dot')
     expect(loaded.settings.enabledExercises).toEqual(['circle', 'figure8', 'spiral'])
   })
