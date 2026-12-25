@@ -134,9 +134,10 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  html.er-transparent,
   body.er-transparent,
   body.er-transparent #root {
-    background: transparent;
+    background: transparent !important;
     overflow: hidden;
   }
 }
@@ -148,16 +149,6 @@
 .font-mono-timer {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
-}
-
-@keyframes er-float {
-  0%,
-  100% {
-    transform: translateY(0px) scale(1);
-  }
-  50% {
-    transform: translateY(-6px) scale(1.015);
-  }
 }
 
 @keyframes er-pop-in {
@@ -182,10 +173,6 @@
   }
 }
 
-.animate-er-float {
-  animation: er-float 4.2s ease-in-out infinite;
-}
-
 .animate-er-pop-in {
   animation: er-pop-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
@@ -195,7 +182,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-er-float,
   .animate-er-pop-in,
   .animate-er-toast-in {
     animation: none !important;

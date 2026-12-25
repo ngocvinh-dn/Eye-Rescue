@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useId } from 'react'
 import { THEMES } from '@shared/themes'
 import type { ThemeId } from '@shared/types'
 
@@ -24,39 +24,7 @@ export function GiantEyeSVG({
   className = ''
 }: GiantEyeSVGProps) {
   const clipId = useId()
-  const [blinking, setBlinking] = useState(false)
   const palette = THEMES[themeId]
-
-  useEffect(() => {
-    if (mood === 'happy' || mood === 'track') {
-      setBlinking(false)
-      return
-    }
-
-    let blinkTimer: ReturnType<typeof setTimeout> | null = null
-    let scheduleTimer: ReturnType<typeof setTimeout> | null = null
-    let cancelled = false
-
-    const scheduleNextBlink = (): void => {
-      const delayMs = 3400 + Math.random() * 2000
-      scheduleTimer = setTimeout(() => {
-        if (cancelled) return
-        setBlinking(true)
-        blinkTimer = setTimeout(() => {
-          if (cancelled) return
-          setBlinking(false)
-          scheduleNextBlink()
-        }, 150)
-      }, delayMs)
-    }
-
-    scheduleNextBlink()
-    return () => {
-      cancelled = true
-      if (scheduleTimer) clearTimeout(scheduleTimer)
-      if (blinkTimer) clearTimeout(blinkTimer)
-    }
-  }, [mood])
 
   const clampedX = Math.max(-1, Math.min(1, pupilX))
   const clampedY = Math.max(-1, Math.min(1, pupilY))
@@ -164,7 +132,7 @@ export function GiantEyeSVG({
           <circle cx="170" cy="130" r="4.8" fill="#F5F8F4" fillOpacity="0.9" />
         </g>
 
-        {mood === 'relax' && !blinking && (
+        {mood === 'relax' && (
           <path
             d="M25 32H285V90C244 76 198 72 155 72C112 72 66 76 25 90V32Z"
             fill={palette.overlayBg}
@@ -172,8 +140,6 @@ export function GiantEyeSVG({
             strokeWidth="5"
           />
         )}
-
-        {blinking && <rect x="25" y="32" width="260" height="168" fill={palette.overlayBg} />}
 
         <ellipse cx="64" cy="146" rx="14" ry="8" fill={palette.eyeWarm} fillOpacity="0.48" />
         <ellipse cx="246" cy="146" rx="14" ry="8" fill={palette.eyeWarm} fillOpacity="0.48" />

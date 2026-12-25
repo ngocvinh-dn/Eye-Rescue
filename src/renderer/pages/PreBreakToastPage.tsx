@@ -37,8 +37,10 @@ export function PreBreakToastPage({ timer, settings, themeId }: PreBreakToastPag
   }
 
   useEffect(() => {
+    document.documentElement.classList.add('er-transparent')
     document.body.classList.add('er-transparent')
     return () => {
+      document.documentElement.classList.remove('er-transparent')
       document.body.classList.remove('er-transparent')
       stopAudio()
     }
@@ -120,7 +122,7 @@ export function PreBreakToastPage({ timer, settings, themeId }: PreBreakToastPag
   }
 
   return (
-    <div className="flex h-full w-full items-center justify-center p-2.5">
+    <div className="h-full w-full bg-transparent">
       <div
         role="dialog"
         aria-label="Thông báo nghỉ mắt Eye Rescue"
@@ -130,7 +132,7 @@ export function PreBreakToastPage({ timer, settings, themeId }: PreBreakToastPag
           border: `1px solid ${palette.overlayCardBorder}`,
           color: '#EDF4F2'
         }}
-        className="animate-er-toast-in relative flex h-full w-full cursor-grab select-none flex-col items-center justify-between overflow-hidden rounded-3xl px-5 py-4 text-center shadow-[0_20px_46px_rgba(0,0,0,0.48)] active:cursor-grabbing"
+        className="animate-er-toast-in relative flex h-full w-full cursor-grab select-none flex-col items-center justify-between overflow-hidden rounded-3xl px-5 py-4 text-center active:cursor-grabbing"
       >
         {/* Top Row: Mini EYE RESCUE Pill + Quick Mute/Close */}
         <header className="relative flex w-full items-center justify-center">
@@ -176,11 +178,9 @@ export function PreBreakToastPage({ timer, settings, themeId }: PreBreakToastPag
           </div>
         </header>
 
-        {/* Centerpiece: Compact Iconic Intro Eye + Single Playful Quote */}
+        {/* Centerpiece: Compact Iconic Intro Eye (Static) + Single Playful Quote */}
         <section className="my-auto flex flex-col items-center justify-center gap-2.5 px-1">
-          <div className="animate-er-float">
-            <GiantEyeSVG mood="alert" themeId={themeId} width={144} height={102} />
-          </div>
+          <GiantEyeSVG mood="alert" themeId={themeId} width={144} height={102} />
           <h1 className="font-headline max-w-[340px] text-balance text-base font-extrabold leading-snug text-[#edf4f2]">
             {quote}
           </h1>

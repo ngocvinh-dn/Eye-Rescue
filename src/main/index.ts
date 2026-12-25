@@ -154,8 +154,8 @@ function showPreBreakToast(): void {
   }
 
   const workArea = screen.getPrimaryDisplay().workArea
-  const width = 408
-  const height = 316
+  const width = 392
+  const height = 296
   const marginRight = 24
   const marginBottom = 56
 
@@ -166,6 +166,9 @@ function showPreBreakToast(): void {
     y: Math.max(workArea.y + 16, workArea.y + workArea.height - height - marginBottom),
     frame: false,
     transparent: true,
+    backgroundColor: '#00000000',
+    hasShadow: false,
+    thickFrame: false,
     resizable: false,
     movable: true,
     minimizable: false,

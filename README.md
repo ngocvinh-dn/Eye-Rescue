@@ -4,12 +4,12 @@
 
 ---
 
-## Tải về cho Windows (v1.1.0)
+## Tải về cho Windows (v1.1.1)
 
 | Phiên bản | Dung lượng | Khuyên dùng khi | Tải trực tiếp |
 | --- | --- | --- | --- |
-| **Bản cài đặt (Windows Setup)** | ~123 MB | Muốn cài cố định, có Shortcut Desktop/Start Menu & gỡ cài đặt 1 chạm | [**Tải Eye-Rescue-1.1.0-setup.exe**](https://github.com/ngocvinh-dn/Eye-Rescue/releases/download/v1.1.0/Eye-Rescue-1.1.0-setup.exe) |
-| **Bản chạy ngay (Portable)** | ~111 MB | Muốn tải về mở chạy liền, không cần cài đặt | [**Tải Eye-Rescue-1.1.0-portable.exe**](https://github.com/ngocvinh-dn/Eye-Rescue/releases/download/v1.1.0/Eye-Rescue-1.1.0-portable.exe) |
+| **Bản cài đặt (Windows Setup)** | ~123 MB | Muốn cài cố định, có Shortcut Desktop/Start Menu & gỡ cài đặt 1 chạm | [**Tải Eye-Rescue-1.1.1-setup.exe**](https://github.com/ngocvinh-dn/Eye-Rescue/releases/download/v1.1.1/Eye-Rescue-1.1.1-setup.exe) |
+| **Bản chạy ngay (Portable)** | ~111 MB | Muốn tải về mở chạy liền, không cần cài đặt | [**Tải Eye-Rescue-1.1.1-portable.exe**](https://github.com/ngocvinh-dn/Eye-Rescue/releases/download/v1.1.1/Eye-Rescue-1.1.1-portable.exe) |
 
 Xem toàn bộ các phiên bản tại trang [**Releases**](https://github.com/ngocvinh-dn/Eye-Rescue/releases).
 
@@ -20,7 +20,7 @@ Vì ứng dụng cá nhân chưa mua chứng chỉ ký số trả phí (EV Code 
 
 ---
 
-## Tính năng nổi bật (v1.1.0)
+## Tính năng nổi bật (v1.1.1)
 
 - **Khung thông báo góc dưới phải kiểu widget CSKH:**
   - Hết giờ làm việc, một khung chat mini gọn gàng trượt lên ở góc dưới phải *(không cướp con trỏ gõ phím)* với avatar con mắt linh vật, 1 trong 8 câu nhắc “bựa bựa” xoay vòng, nút tắt nhạc nhanh và các nút **`Bắt đầu`**, **`Hoãn 5p`**, **`Bỏ qua`**.

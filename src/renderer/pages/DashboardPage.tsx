@@ -357,7 +357,7 @@ export function DashboardPage({
             <div>
               <h1 className="font-headline text-lg font-extrabold leading-tight">Eye Rescue</h1>
               <p className="text-xs font-medium text-[var(--er-on-surface-variant)]">
-                v1.1 • Offline Tray
+                v1.1.1 • Offline Tray
               </p>
             </div>
           </div>
