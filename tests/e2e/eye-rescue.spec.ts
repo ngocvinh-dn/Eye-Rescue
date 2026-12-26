@@ -287,7 +287,7 @@ test.describe('Eye Rescue v1.1.3 E2E', () => {
       try {
         // Toggle randomize checkbox on Overview tab -> syncs with Timer tab
         const overviewCheckbox = instance.dashboard.getByRole('checkbox', {
-          name: /Tập ngẫu nhiên các bài đã chọn/
+          name: 'Tập ngẫu nhiên'
         })
         await expect(overviewCheckbox).not.toBeChecked()
         await overviewCheckbox.click()
@@ -296,7 +296,7 @@ test.describe('Eye Rescue v1.1.3 E2E', () => {
 
         await instance.dashboard.getByRole('button', { name: 'Bộ đếm & Bài tập' }).click()
         const timerCheckbox = instance.dashboard.getByRole('checkbox', {
-          name: /Tập ngẫu nhiên thứ tự các bài đã chọn/
+          name: 'Tập ngẫu nhiên'
         })
         await expect(timerCheckbox).toBeChecked()
 

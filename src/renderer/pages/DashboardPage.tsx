@@ -630,23 +630,26 @@ export function DashboardPage({
                   })}
                 </div>
 
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-[var(--er-outline-variant)]/70 bg-[var(--er-surface)] px-3.5 py-2.5 text-xs font-semibold text-[var(--er-on-surface)] transition-colors hover:bg-[var(--er-surface-container)]">
-                  <input
-                    type="checkbox"
-                    checked={settings.randomizeExercises}
-                    onChange={(e) => void patchSettings({ randomizeExercises: e.target.checked })}
-                    className="h-4 w-4 cursor-pointer rounded accent-[var(--er-primary)]"
-                  />
-                  <Shuffle className="h-3.5 w-3.5 shrink-0 text-[var(--er-primary)]" />
-                  <span>Tập ngẫu nhiên các bài đã chọn (không theo thứ tự mặc định)</span>
-                </label>
-
-                <div className="flex items-center justify-between pt-1">
-                  <span className="text-xs text-[var(--er-on-surface-variant)]">
-                    {orderedSelectedDeep.length === 0
-                      ? 'Chọn ít nhất 1 bài để bắt đầu'
-                      : `Đã chọn ${orderedSelectedDeep.length} bài tập`}
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-xs text-[var(--er-on-surface-variant)]">
+                      {orderedSelectedDeep.length === 0
+                        ? 'Chọn ít nhất 1 bài để bắt đầu'
+                        : `Đã chọn ${orderedSelectedDeep.length} bài tập`}
+                    </span>
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--er-outline-variant)]/80 bg-[var(--er-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--er-on-surface)] transition-colors hover:bg-[var(--er-surface-container)]">
+                      <input
+                        type="checkbox"
+                        checked={settings.randomizeExercises}
+                        onChange={(e) =>
+                          void patchSettings({ randomizeExercises: e.target.checked })
+                        }
+                        className="h-3.5 w-3.5 cursor-pointer rounded accent-[var(--er-primary)]"
+                      />
+                      <Shuffle className="h-3.5 w-3.5 shrink-0 text-[var(--er-primary)]" />
+                      <span>Tập ngẫu nhiên</span>
+                    </label>
+                  </div>
                   <button
                     type="button"
                     disabled={orderedSelectedDeep.length === 0}
@@ -979,7 +982,7 @@ export function DashboardPage({
                   </div>
 
                   <label
-                    className={`flex items-center gap-2.5 rounded-xl border border-[var(--er-outline-variant)]/70 bg-[var(--er-surface-lowest)] px-3.5 py-2.5 text-xs font-semibold transition-colors ${
+                    className={`inline-flex w-fit items-center gap-2 rounded-full border border-[var(--er-outline-variant)]/80 bg-[var(--er-surface-lowest)] px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                       settings.exerciseEnabled
                         ? 'cursor-pointer text-[var(--er-on-surface)] hover:bg-[var(--er-surface-container)]'
                         : 'cursor-not-allowed text-[var(--er-on-surface-variant)] opacity-45'
@@ -992,10 +995,10 @@ export function DashboardPage({
                       onChange={(e) =>
                         void patchSettings({ randomizeExercises: e.target.checked })
                       }
-                      className="h-4 w-4 cursor-pointer rounded accent-[var(--er-primary)] disabled:cursor-not-allowed"
+                      className="h-3.5 w-3.5 cursor-pointer rounded accent-[var(--er-primary)] disabled:cursor-not-allowed"
                     />
                     <Shuffle className="h-3.5 w-3.5 shrink-0 text-[var(--er-primary)]" />
-                    <span>Tập ngẫu nhiên thứ tự các bài đã chọn (không theo thứ tự mặc định)</span>
+                    <span>Tập ngẫu nhiên</span>
                   </label>
 
                   {/* Animation Speed Selector (0.5x..2x — Motion speed only, NOT duration) */}
