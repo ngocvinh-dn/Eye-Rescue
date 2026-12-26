@@ -127,6 +127,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   exerciseEnabled: true,
   exerciseSeconds: 20,
   enabledExercises: ['circle', 'figure8'],
+  randomizeExercises: false,
   animationSpeed: 1.5,
   guideMarker: 'dot',
   lastExerciseIndex: -1,

@@ -7,7 +7,7 @@ import type { AnimationSpeed, BreakSession, ExerciseId, ThemeId, TrajectoryPoint
 import { GiantEyeSVG } from '../components/GiantEyeSVG'
 import { HoldToSkipButton } from '../components/HoldToSkipButton'
 import { TrajectoryGuideSVG } from '../components/TrajectoryGuideSVG'
-import { playSoundCue } from '../utils/audioSynth'
+import { playSoundCue, type SoundCue } from '../utils/audioSynth'
 
 type Stage =
   | { kind: 'intro'; durationMs: number }
@@ -60,8 +60,11 @@ export function BreakOverlayPage({ session, themeId }: BreakOverlayPageProps) {
   const [stageProgress, setStageProgress] = useState(0)
   const [remainingSeconds, setRemainingSeconds] = useState(0)
   const [localSpeed, setLocalSpeed] = useState<AnimationSpeed>(session?.animationSpeed ?? 1)
+  const [lastSoundCue, setLastSoundCue] = useState<SoundCue | null>(null)
   const completedSessionIdRef = useRef<string | null>(null)
   const lastSoundStageRef = useRef<string>('')
+  const prevStageKeyRef = useRef<string>('')
+  const prevReversedRef = useRef<boolean>(false)
 
   const currentStage: Stage | undefined = stages[stageIndex]
 
@@ -74,8 +77,11 @@ export function BreakOverlayPage({ session, themeId }: BreakOverlayPageProps) {
   useEffect(() => {
     setStageIndex(0)
     setStageProgress(0)
+    setLastSoundCue(null)
     completedSessionIdRef.current = null
     lastSoundStageRef.current = ''
+    prevStageKeyRef.current = ''
+    prevReversedRef.current = false
   }, [session?.sessionId])
 
   // Renderer-side fallback for emergency exit (Ctrl+Shift+Alt+E) regardless of IME/keyboard layout.
@@ -96,15 +102,22 @@ export function BreakOverlayPage({ session, themeId }: BreakOverlayPageProps) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [session])
 
-  // Trigger audio cues on stage entry (completion chime only; look-away ting fires on exit).
+  // Trigger audio cues on stage entry (Step 2 exercise switch + completion chime; look-away ting fires on exit).
   useEffect(() => {
     if (!session || !currentStage) return
     const soundKey = `${session.sessionId}:${stageIndex}:${currentStage.kind}`
     if (lastSoundStageRef.current === soundKey) return
     lastSoundStageRef.current = soundKey
 
+    if (currentStage.kind === 'exercise' && currentStage.index > 0) {
+      playSoundCue('exercise-switch', session.soundEnabled, session.soundVolume)
+      setLastSoundCue('exercise-switch')
+      return
+    }
+
     if (currentStage.kind === 'complete') {
       playSoundCue('break-complete', session.soundEnabled, session.soundVolume)
+      setLastSoundCue('break-complete')
     }
   }, [session, stageIndex, currentStage])
 
@@ -129,6 +142,7 @@ export function BreakOverlayPage({ session, themeId }: BreakOverlayPageProps) {
         finished = true
         if (currentStage.kind === 'look_away') {
           playSoundCue('look-away-done', session.soundEnabled, session.soundVolume)
+          setLastSoundCue('look-away-done')
         }
 
         if (stageIndex + 1 < stages.length) {
@@ -158,14 +172,41 @@ export function BreakOverlayPage({ session, themeId }: BreakOverlayPageProps) {
     void window.eyeRescue.updateSettings({ animationSpeed: nextSpeed })
   }
 
+  const trajectoryPoint: TrajectoryPoint =
+    currentStage?.kind === 'exercise'
+      ? evaluateTrajectory(currentStage.exerciseId, stageProgress, localSpeed)
+      : { nx: 0, ny: 0, reversed: false }
+
+  // Play soft direction-reversal sound cue when circle / zigzag / spiral flips direction mid-exercise.
+  useEffect(() => {
+    if (!session || !currentStage || currentStage.kind !== 'exercise') {
+      prevStageKeyRef.current = ''
+      prevReversedRef.current = false
+      return
+    }
+
+    const stageKey = `${session.sessionId}:${stageIndex}:${currentStage.exerciseId}`
+    if (prevStageKeyRef.current !== stageKey) {
+      prevStageKeyRef.current = stageKey
+      prevReversedRef.current = trajectoryPoint.reversed
+      return
+    }
+
+    if (
+      EXERCISES[currentStage.exerciseId].hasReverseHalf &&
+      stageProgress > 0 &&
+      stageProgress < 0.99 &&
+      trajectoryPoint.reversed !== prevReversedRef.current
+    ) {
+      prevReversedRef.current = trajectoryPoint.reversed
+      playSoundCue('exercise-reverse', session.soundEnabled, session.soundVolume)
+      setLastSoundCue('exercise-reverse')
+    }
+  }, [session, stageIndex, currentStage, stageProgress, trajectoryPoint.reversed])
+
   if (!session || !currentStage) {
     return <div className="h-full w-full" style={{ backgroundColor: palette.overlayBg }} />
   }
-
-  const trajectoryPoint: TrajectoryPoint =
-    currentStage.kind === 'exercise'
-      ? evaluateTrajectory(currentStage.exerciseId, stageProgress, localSpeed)
-      : { nx: 0, ny: 0, reversed: false }
 
   const ringRadius = 64
   const ringCircumference = 2 * Math.PI * ringRadius
@@ -176,6 +217,7 @@ export function BreakOverlayPage({ session, themeId }: BreakOverlayPageProps) {
 
   return (
     <main
+      data-last-sound-cue={lastSoundCue ?? ''}
       className="relative flex h-full w-full select-none flex-col items-center justify-between overflow-hidden px-10 py-9 text-[#dce4e1]"
       style={{
         background: `radial-gradient(circle at 50% 42%, ${palette.overlayRadial} 0%, ${palette.overlayBg}f5 64%, ${palette.overlayBg} 100%)`

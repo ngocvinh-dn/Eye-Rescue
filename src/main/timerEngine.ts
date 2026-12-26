@@ -390,7 +390,7 @@ export class TimerEngine {
     }
 
     this.activePrompt = null
-    const ordered = EXERCISE_ORDER.filter((id) => exercises.includes(id))
+    const ordered = this.orderExercises(exercises)
     const session: BreakSession = {
       sessionId: randomUUID(),
       mode: 'custom',
@@ -578,9 +578,9 @@ export class TimerEngine {
 
     this.activePrompt = null
 
-    // v1.1.0: Run ALL selected exercises in order (not just 1 rotating exercise).
+    // Run ALL selected exercises (in default order or Fisher-Yates shuffled when randomizeExercises is enabled).
     const exercises: ExerciseId[] = this.settings.exerciseEnabled
-      ? EXERCISE_ORDER.filter((id) => this.settings.enabledExercises.includes(id))
+      ? this.orderExercises(this.settings.enabledExercises)
       : []
 
     const session: BreakSession = {
@@ -649,6 +649,22 @@ export class TimerEngine {
       return 0
     }
     return Math.max(0, Math.ceil((this.targetEndMs - this.now()) / 1000))
+  }
+
+  private orderExercises(selected: ExerciseId[]): ExerciseId[] {
+    const ordered = EXERCISE_ORDER.filter((id) => selected.includes(id))
+    if (!this.settings.randomizeExercises || ordered.length <= 1) {
+      return ordered
+    }
+
+    const shuffled = [...ordered]
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.min(i, Math.floor(this.random() * (i + 1)))
+      const tmp = shuffled[i]
+      shuffled[i] = shuffled[j]
+      shuffled[j] = tmp
+    }
+    return shuffled
   }
 
   private peekFirstExerciseId(): ExerciseId {

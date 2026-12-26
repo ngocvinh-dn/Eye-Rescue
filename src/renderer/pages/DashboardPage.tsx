@@ -12,6 +12,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Shuffle,
   SlidersHorizontal,
   Sparkles,
   Square,
@@ -364,7 +365,7 @@ export function DashboardPage({
             <div>
               <h1 className="font-headline text-lg font-extrabold leading-tight">Eye Rescue</h1>
               <p className="text-xs font-medium text-[var(--er-on-surface-variant)]">
-                v1.1.2 • Offline Tray
+                v1.1.3 • Offline Tray
               </p>
             </div>
           </div>
@@ -530,7 +531,7 @@ export function DashboardPage({
                       </span>
                       <span className="text-xs font-medium text-[var(--er-on-surface-variant)]">
                         {settings.exerciseEnabled
-                          ? `Bài tập (${orderedScheduledExercises.length}): ${orderedScheduledExercises
+                          ? `Bài tập (${orderedScheduledExercises.length}${settings.randomizeExercises ? ' • Ngẫu nhiên' : ''}): ${orderedScheduledExercises
                               .map((id) => EXERCISES[id].label)
                               .join(', ')}`
                           : 'Chỉ nhìn ra xa'}
@@ -628,6 +629,17 @@ export function DashboardPage({
                     )
                   })}
                 </div>
+
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-[var(--er-outline-variant)]/70 bg-[var(--er-surface)] px-3.5 py-2.5 text-xs font-semibold text-[var(--er-on-surface)] transition-colors hover:bg-[var(--er-surface-container)]">
+                  <input
+                    type="checkbox"
+                    checked={settings.randomizeExercises}
+                    onChange={(e) => void patchSettings({ randomizeExercises: e.target.checked })}
+                    className="h-4 w-4 cursor-pointer rounded accent-[var(--er-primary)]"
+                  />
+                  <Shuffle className="h-3.5 w-3.5 shrink-0 text-[var(--er-primary)]" />
+                  <span>Tập ngẫu nhiên các bài đã chọn (không theo thứ tự mặc định)</span>
+                </label>
 
                 <div className="flex items-center justify-between pt-1">
                   <span className="text-xs text-[var(--er-on-surface-variant)]">
@@ -908,8 +920,10 @@ export function DashboardPage({
                     <div>
                       <p className="text-sm font-bold">Bước 2 — Tập tất cả bài đã chọn</p>
                       <p className="text-xs text-[var(--er-on-surface-variant)]">
-                        Mỗi lần nghỉ sẽ chạy lần lượt toàn bộ các bài bạn tick chọn bên dưới (
-                        {orderedScheduledExercises.length} bài × {settings.exerciseSeconds}s ={' '}
+                        Mỗi lần nghỉ sẽ chạy{' '}
+                        {settings.randomizeExercises ? 'ngẫu nhiên' : 'lần lượt'} toàn bộ các bài
+                        bạn tick chọn bên dưới ({orderedScheduledExercises.length} bài ×{' '}
+                        {settings.exerciseSeconds}s ={' '}
                         {orderedScheduledExercises.length * settings.exerciseSeconds}s)
                       </p>
                     </div>
@@ -963,6 +977,26 @@ export function DashboardPage({
                       )
                     })}
                   </div>
+
+                  <label
+                    className={`flex items-center gap-2.5 rounded-xl border border-[var(--er-outline-variant)]/70 bg-[var(--er-surface-lowest)] px-3.5 py-2.5 text-xs font-semibold transition-colors ${
+                      settings.exerciseEnabled
+                        ? 'cursor-pointer text-[var(--er-on-surface)] hover:bg-[var(--er-surface-container)]'
+                        : 'cursor-not-allowed text-[var(--er-on-surface-variant)] opacity-45'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      disabled={!settings.exerciseEnabled}
+                      checked={settings.randomizeExercises}
+                      onChange={(e) =>
+                        void patchSettings({ randomizeExercises: e.target.checked })
+                      }
+                      className="h-4 w-4 cursor-pointer rounded accent-[var(--er-primary)] disabled:cursor-not-allowed"
+                    />
+                    <Shuffle className="h-3.5 w-3.5 shrink-0 text-[var(--er-primary)]" />
+                    <span>Tập ngẫu nhiên thứ tự các bài đã chọn (không theo thứ tự mặc định)</span>
+                  </label>
 
                   {/* Animation Speed Selector (0.5x..2x — Motion speed only, NOT duration) */}
                   <div className="flex flex-col gap-2 border-t border-[var(--er-outline-variant)]/50 pt-3">

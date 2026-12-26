@@ -182,4 +182,33 @@ describe('TimerEngine (v1.1.0)', () => {
 
     expect(engine.skipBreak('custom_stop').ok).toBe(true)
   })
+
+  it('shuffles selected exercises for both scheduled and custom breaks when randomizeExercises is enabled', () => {
+    // Deterministic random() returning 0 always swaps index i with index 0 in Fisher-Yates,
+    // turning ['circle', 'horizontal', 'vertical', 'figure8'] into ['horizontal', 'vertical', 'figure8', 'circle'].
+    const selected = ['circle', 'horizontal', 'vertical', 'figure8'] as const
+    const engine = new TimerEngine({
+      initialSettings: {
+        ...DEFAULT_SETTINGS,
+        enabledExercises: [...selected],
+        randomizeExercises: true
+      },
+      random: () => 0
+    })
+
+    const scheduled = engine.startBreakNow()
+    expect(scheduled.ok).toBe(true)
+    if (scheduled.ok) {
+      expect(scheduled.data.exercises).toEqual(['horizontal', 'vertical', 'figure8', 'circle'])
+      expect(scheduled.data.exercises).not.toEqual([...selected])
+    }
+    engine.skipBreak('hold_skip')
+
+    const custom = engine.startCustomExercises([...selected])
+    expect(custom.ok).toBe(true)
+    if (custom.ok) {
+      expect(custom.data.exercises).toEqual(['horizontal', 'vertical', 'figure8', 'circle'])
+    }
+    engine.skipBreak('custom_stop')
+  })
 })

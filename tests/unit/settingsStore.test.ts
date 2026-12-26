@@ -30,8 +30,21 @@ describe('SettingsStore (v2 & migration)', () => {
     expect(loaded.settings.schemaVersion).toBe(2)
     expect(loaded.settings.enabledExercises).toEqual(['circle', 'figure8'])
     expect(loaded.settings.theme).toBe('sage')
+    expect(loaded.settings.randomizeExercises).toBe(false)
     expect(loaded.settings.animationSpeed).toBe(1.5)
     expect(loaded.settings.guideMarker).toBe('dot')
+  })
+
+  it('backfills randomizeExercises=false cleanly for existing v1.1.2 schemaVersion 2 settings', () => {
+    const { filePath, store } = makeTempStore()
+    const legacyV2: Record<string, unknown> = { ...DEFAULT_SETTINGS, workIntervalMinutes: 25 }
+    delete legacyV2.randomizeExercises
+    writeFileSync(filePath, JSON.stringify(legacyV2), 'utf-8')
+
+    const loaded = store.load()
+    expect(loaded.recovered).toBe(false)
+    expect(loaded.settings.workIntervalMinutes).toBe(25)
+    expect(loaded.settings.randomizeExercises).toBe(false)
   })
 
   it('preserves existing v2 animationSpeed (e.g. 1x) without overwriting user preference', () => {
@@ -64,6 +77,7 @@ describe('SettingsStore (v2 & migration)', () => {
     const updated = store.update({
       workIntervalMinutes: 30,
       strictMode: true,
+      randomizeExercises: true,
       theme: 'lavender',
       animationSpeed: 1.5,
       guideMarker: '🦋 extra text ignored'
@@ -75,6 +89,7 @@ describe('SettingsStore (v2 & migration)', () => {
     expect(reloaded.recovered).toBe(false)
     expect(reloaded.settings.workIntervalMinutes).toBe(30)
     expect(reloaded.settings.strictMode).toBe(true)
+    expect(reloaded.settings.randomizeExercises).toBe(true)
     expect(reloaded.settings.theme).toBe('lavender')
     expect(reloaded.settings.animationSpeed).toBe(1.5)
     expect(reloaded.settings.guideMarker).toBe('🦋')

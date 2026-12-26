@@ -65,6 +65,7 @@ const baseSettingsSchema = z.object({
     .refine((items) => new Set(items).size === items.length, {
       message: 'Danh sách bài tập không được trùng lặp'
     }),
+  randomizeExercises: z.boolean(),
   animationSpeed: animationSpeedSchema,
   guideMarker: guideMarkerSchema,
   lastExerciseIndex: z.number().int().min(-1).max(EXERCISE_ORDER.length - 1),
@@ -194,11 +195,20 @@ export function migrateRawSettings(raw: unknown): unknown {
       ...record,
       schemaVersion: 2,
       theme: mapLegacyTheme(record.theme),
+      randomizeExercises: DEFAULT_SETTINGS.randomizeExercises,
       animationSpeed: DEFAULT_SETTINGS.animationSpeed,
       guideMarker: 'dot',
       customSounds: [],
       selectedSoundIds: [],
       lastSoundId: null
+    }
+  }
+
+  // Forward-compatible v2 backfill for newly added fields (e.g. v1.1.3 randomizeExercises).
+  if (record.schemaVersion === 2 && record.randomizeExercises === undefined) {
+    return {
+      ...record,
+      randomizeExercises: DEFAULT_SETTINGS.randomizeExercises
     }
   }
 

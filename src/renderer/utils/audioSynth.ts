@@ -1,4 +1,9 @@
-export type SoundCue = 'break-start' | 'look-away-done' | 'break-complete'
+export type SoundCue =
+  | 'break-start'
+  | 'look-away-done'
+  | 'exercise-switch'
+  | 'exercise-reverse'
+  | 'break-complete'
 
 let sharedAudioContext: AudioContext | null = null
 
@@ -63,6 +68,20 @@ export function playSoundCue(cue: SoundCue, enabled: boolean, volume: number): v
     if (cue === 'look-away-done') {
       playTone(ctx, 880, 0, 0.55, v * 0.85, 'sine')
       playTone(ctx, 1318.5, 0.02, 0.35, v * 0.25, 'sine')
+      return
+    }
+
+    if (cue === 'exercise-switch') {
+      // Crisp 2-note rising marimba chime signaling the next eye exercise in Step 2
+      playTone(ctx, 587.33, 0, 0.16, v * 0.78, 'sine')
+      playTone(ctx, 880, 0.08, 0.25, v * 0.88, 'triangle')
+      return
+    }
+
+    if (cue === 'exercise-reverse') {
+      // Soft descending 2-tone flip cue when an exercise reverses direction
+      playTone(ctx, 783.99, 0, 0.11, v * 0.6, 'sine')
+      playTone(ctx, 659.25, 0.055, 0.16, v * 0.56, 'sine')
       return
     }
 

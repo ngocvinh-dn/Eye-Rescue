@@ -43,6 +43,7 @@ export interface AppSettings {
   exerciseEnabled: boolean
   exerciseSeconds: number
   enabledExercises: ExerciseId[]
+  randomizeExercises: boolean
   animationSpeed: AnimationSpeed
   guideMarker: string // 'dot' or a single emoji/icon grapheme
   lastExerciseIndex: number

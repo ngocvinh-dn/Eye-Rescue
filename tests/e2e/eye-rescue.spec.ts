@@ -57,7 +57,7 @@ async function waitForHashWindow(app: ElectronApplication, hash: 'overlay' | 'to
   return page
 }
 
-test.describe('Eye Rescue v1.1.2 E2E', () => {
+test.describe('Eye Rescue v1.1.3 E2E', () => {
   test('dashboard loads with default 1.5x speed, controls timer, and persists one of the 5 color themes across restart', async () => {
     const userDataDir = mkdtempSync(join(tmpdir(), 'eye-rescue-persist-'))
     try {
@@ -277,6 +277,68 @@ test.describe('Eye Rescue v1.1.2 E2E', () => {
       await expect.poll(() => overlay.isClosed(), { timeout: 5_000 }).toBe(true)
     } finally {
       await instance.close()
+    }
+  })
+
+  test('randomize checkbox syncs & persists, and Step 2 fires direction-reversal and exercise-switch sound cues', async () => {
+    const userDataDir = mkdtempSync(join(tmpdir(), 'eye-rescue-v113-'))
+    try {
+      const instance = await launchEyeRescue(userDataDir)
+      try {
+        // Toggle randomize checkbox on Overview tab -> syncs with Timer tab
+        const overviewCheckbox = instance.dashboard.getByRole('checkbox', {
+          name: /Tập ngẫu nhiên các bài đã chọn/
+        })
+        await expect(overviewCheckbox).not.toBeChecked()
+        await overviewCheckbox.click()
+        await expect(overviewCheckbox).toBeChecked()
+        await expect(instance.dashboard.getByText(/Ngẫu nhiên/)).toBeVisible()
+
+        await instance.dashboard.getByRole('button', { name: 'Bộ đếm & Bài tập' }).click()
+        const timerCheckbox = instance.dashboard.getByRole('checkbox', {
+          name: /Tập ngẫu nhiên thứ tự các bài đã chọn/
+        })
+        await expect(timerCheckbox).toBeChecked()
+
+        // Configure fast 10s per exercise, 2x speed, disable randomize for deterministic zigzag -> spiral sequence
+        await timerCheckbox.click()
+        await expect(timerCheckbox).not.toBeChecked()
+        await instance.dashboard.getByRole('switch', { name: 'Bật Bước 1 Nhìn ra xa' }).click()
+        await instance.dashboard.getByRole('button', { name: '2x', exact: true }).click()
+        const secSlider = instance.dashboard.locator('#exercise-sec')
+        await secSlider.fill('10')
+
+        // Launch custom 2-exercise session: Zigzag (reverses every 2.5s at 2x) -> Spiral
+        await instance.dashboard.getByRole('button', { name: 'Tổng quan & Tập sâu' }).click()
+        await instance.dashboard.getByRole('button', { name: 'Số 8 ngang' }).click() // deselect default
+        await instance.dashboard.getByRole('button', { name: 'Ziczac' }).click()
+        await instance.dashboard.getByRole('button', { name: 'Xoắn ốc' }).click()
+        await instance.dashboard.getByRole('button', { name: 'Tập bài đã chọn' }).click()
+
+        const overlay = await waitForHashWindow(instance.app, 'overlay')
+        const mainEl = overlay.locator('main')
+        await expect(overlay.getByText('BÀI TẬP • VẼ HÌNH ZICZAC')).toBeVisible()
+        await expect(overlay.getByText('1 / 2')).toBeVisible()
+
+        // Wait for midpoint direction reversal (~2.5s) -> fires exercise-reverse cue + Đổi chiều badge
+        await expect(overlay.getByText('Đổi chiều ↺')).toBeVisible({ timeout: 6_000 })
+        await expect(mainEl).toHaveAttribute('data-last-sound-cue', 'exercise-reverse', {
+          timeout: 3_000
+        })
+
+        // Wait for switch to exercise 2/2 (~7.5s remaining) -> fires exercise-switch cue
+        await expect(overlay.getByText('2 / 2')).toBeVisible({ timeout: 12_000 })
+        await expect(mainEl).toHaveAttribute('data-last-sound-cue', 'exercise-switch', {
+          timeout: 3_000
+        })
+
+        await overlay.getByRole('button', { name: 'Dừng tập' }).click()
+        await expect.poll(() => overlay.isClosed(), { timeout: 5_000 }).toBe(true)
+      } finally {
+        await instance.app.close()
+      }
+    } finally {
+      rmSync(userDataDir, { recursive: true, force: true })
     }
   })
 

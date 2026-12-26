@@ -43,16 +43,17 @@ export class SettingsStore {
     try {
       const rawText = readFileSync(this.filePath, 'utf-8')
       const parsedJson: unknown = JSON.parse(rawText)
-      const wasLegacy =
+      const needsRewrite =
         typeof parsedJson === 'object' &&
         parsedJson !== null &&
-        (parsedJson as Record<string, unknown>).schemaVersion === 1
+        ((parsedJson as Record<string, unknown>).schemaVersion === 1 ||
+          (parsedJson as Record<string, unknown>).randomizeExercises === undefined)
 
       const migrated = migrateRawSettings(parsedJson)
       const parsed = appSettingsSchema.safeParse(migrated)
       if (parsed.success) {
         this.current = parsed.data
-        if (wasLegacy) {
+        if (needsRewrite) {
           this.writeAtomic(this.current)
         }
         return { settings: this.get(), recovered: false }
